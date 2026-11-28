@@ -20,6 +20,13 @@
     $maxProdiTotal = max(1, (int) ($prodiStats->max('total') ?? 1));
     $maxAngkatanTotal = max(1, (int) ($angkatanStats->max('total') ?? 1));
     $maxDpaTotal = max(1, (int) ($dpaStats->max('total') ?? 1));
+    if (! isset($distributionWaves) || ! isset($graduationReadiness) || ! isset($followUpStats)) {
+        $_dashAnalytics = \App\Support\AdminDashboardAnalytics::build();
+        $distributionWaves = $distributionWaves ?? $_dashAnalytics['distributionWaves'];
+        $graduationReadiness = $graduationReadiness ?? $_dashAnalytics['graduationReadiness'];
+        $pendingSkpiProofs = $pendingSkpiProofs ?? $_dashAnalytics['pendingSkpiProofs'];
+        $followUpStats = $followUpStats ?? $_dashAnalytics['followUpStats'];
+    }
 @endphp
 
 @section('content')
@@ -195,9 +202,15 @@
             </p>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;">
-            <a id="btn-export-csv" href="{{ route('admin.dasbor.ekspor', array_filter($filters)) }}" class="btn btn-quiet btn-sm">
-                <x-icon name="download-simple" /> Unduh CSV
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
+            <a id="btn-export-csv" href="{{ route('admin.dasbor.ekspor', array_merge(array_filter($filters), ['format' => 'csv'])) }}" class="btn btn-quiet btn-sm">
+                <x-icon name="download-simple" /> CSV
+            </a>
+            <a id="btn-export-xlsx" href="{{ route('admin.dasbor.ekspor', array_merge(array_filter($filters), ['format' => 'xlsx'])) }}" class="btn btn-quiet btn-sm">
+                <x-icon name="download-simple" /> Excel (.xlsx)
+            </a>
+            <a id="btn-export-print" href="{{ route('admin.dasbor.ekspor', array_merge(array_filter($filters), ['format' => 'print'])) }}" target="_blank" rel="noopener" class="btn btn-quiet btn-sm">
+                Pratinjau / Cetak
             </a>
             <a href="{{ route('admin.akun.baru') }}" class="btn btn-primary btn-sm">
                 <x-icon name="plus" /> Tambah Akun
@@ -1060,10 +1073,17 @@ function dashApplyFilters() {
     if (angkatan) params.set('angkatan', angkatan);
     if (level) params.set('tingkat', level);
     if (dpa) params.set('dpa', dpa);
-    const exportBtn = document.getElementById('btn-export-csv');
-    if (exportBtn) {
-        exportBtn.href = params.toString() ? `${dashExportBase}?${params.toString()}` : dashExportBase;
-    }
+    [
+        ['btn-export-csv', 'csv'],
+        ['btn-export-xlsx', 'xlsx'],
+        ['btn-export-print', 'print'],
+    ].forEach(([btnId, fmt]) => {
+        const el = document.getElementById(btnId);
+        if (!el) return;
+        const p = new URLSearchParams(params.toString());
+        p.set('format', fmt);
+        el.href = `${dashExportBase}?${p.toString()}`;
+    });
 }
 
 function dashSwitchWaveTab(tab) {
