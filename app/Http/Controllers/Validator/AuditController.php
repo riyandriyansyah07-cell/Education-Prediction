@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Http\Controllers\Validator;
 
@@ -323,7 +323,7 @@ class AuditController extends Controller
             $isDisagreement = ($aiLevel !== $ruleLevel) || $delta >= 1.5;
 
             $isAi = (bool) $res->llm_generated;
-            $sourceLabel = $isAi ? 'Gemini AI' : 'Model Aturan / ML';
+            $sourceLabel = $isAi ? 'Analisis AI' : 'Model Aturan / ML';
             $validation = $hasValidationsTable ? $res->validation : null;
 
             return [
