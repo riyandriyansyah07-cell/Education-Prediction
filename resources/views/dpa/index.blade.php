@@ -253,6 +253,36 @@
         .dpa-donut-wrap { flex-direction: column; align-items: stretch; }
         .dpa-search { min-width: 100%; }
     }
+    .dpa-wave-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem; margin-bottom: 1.15rem; }
+    .dpa-wave-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1.4rem; margin-bottom: 1rem; }
+    .dpa-wave-stat-sep { padding-left: 1.4rem; border-left: 1px solid var(--line); }
+    .dpa-wave-wrap { position: relative; width: 100%; }
+    .dpa-wave-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 0.25rem; }
+    .dpa-wave-svg { width: 100%; height: auto; display: block; overflow: hidden; }
+    .dpa-wave-dot { cursor: pointer; transition: stroke-width 0.15s ease; }
+    .dpa-wave-dot:hover { stroke-width: 3.5; }
+    .dpa-wave-tip {
+        position: absolute; pointer-events: none; z-index: 25; display: none;
+        min-width: 175px; max-width: 230px; padding: 0.6rem 0.75rem; border-radius: 10px;
+        background: var(--surface); border: 1px solid var(--line-strong);
+        box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.2);
+        font-size: 11.5px; line-height: 1.45; color: var(--ink);
+    }
+    .dpa-wave-mobile-bar {
+        display: none; margin-top: 0.65rem; padding: 0.55rem 0.75rem; border-radius: 9px;
+        border: 1px solid var(--line); background: var(--bg);
+        font-size: 12px; color: var(--ink-2); align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    @media (max-width: 960px) {
+        .dpa-analytics-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 640px) {
+        .dpa-wave-svg { min-width: 500px; }
+        .dpa-wave-tip { display: none !important; }
+        .dpa-wave-mobile-bar { display: flex; }
+        .dpa-wave-stats { gap: 1rem; }
+        .dpa-wave-stat-sep { padding-left: 1rem; }
+    }
 </style>
 
 {{-- Header Ringkas DPA --}}
@@ -357,7 +387,7 @@
                     <h2 class="text-base font-semibold">Distribusi Risiko Bimbingan</h2>
                     <p class="mt-0.5 text-xs text-ink-3">Klik segmen atau kategori untuk menyaring daftar mahasiswa.</p>
                 </div>
-                <span class="mono text-xs text-ink-3">{{ $attentionPct }}% atensi</span>
+                <span class="mono text-xs text-ink-3" style="white-space:nowrap;flex-shrink:0;">{{ $attentionPct }}% atensi</span>
             </div>
 
             <div class="dpa-donut-wrap">
@@ -498,6 +528,245 @@
                 @endforelse
             </div>
         </div>
+    </section>
+
+    {{-- Grafik Gelombang Sebaran Akademik Bimbingan (Clean, Proporsional & Skalabel) --}}
+    @php
+        $dpaIpsBuckets = [
+            ['label' => '< 2,0', 'count' => 0],
+            ['label' => '2,0–2,5', 'count' => 0],
+            ['label' => '2,5–3,0', 'count' => 0],
+            ['label' => '3,0–3,5', 'count' => 0],
+            ['label' => '3,5–3,8', 'count' => 0],
+            ['label' => '3,8–4,0', 'count' => 0],
+        ];
+        $dpaAttBuckets = [
+            ['label' => '< 60%', 'count' => 0],
+            ['label' => '60–74%', 'count' => 0],
+            ['label' => '75–84%', 'count' => 0],
+            ['label' => '85–94%', 'count' => 0],
+            ['label' => '95–100%', 'count' => 0],
+        ];
+        $dpaRiskBuckets = [
+            ['label' => '0–2 Aman', 'count' => 0],
+            ['label' => '2–4 Rendah', 'count' => 0],
+            ['label' => '4–6 Sedang', 'count' => 0],
+            ['label' => '6–8 Tinggi', 'count' => 0],
+            ['label' => '8–10 Kritis', 'count' => 0],
+        ];
+
+        $dIpsSum = 0.0; $dIpsN = 0; $dIpsGood = 0;
+        $dAttSum = 0.0; $dAttN = 0; $dAttSafe = 0;
+        $dRiskSum = 0.0; $dRiskN = 0;
+
+        foreach ($rows as $rItem) {
+            $rRes = $rItem['result'] ?? null;
+            if (! $rRes) {
+                continue;
+            }
+            $rFeat = is_array($rRes->features) ? $rRes->features : [];
+            if (isset($rFeat['ips'])) {
+                $v = (float) $rFeat['ips'];
+                $dIpsSum += $v; $dIpsN++;
+                if ($v >= 3.0) { $dIpsGood++; }
+                if ($v < 2.0) { $dpaIpsBuckets[0]['count']++; }
+                elseif ($v < 2.5) { $dpaIpsBuckets[1]['count']++; }
+                elseif ($v < 3.0) { $dpaIpsBuckets[2]['count']++; }
+                elseif ($v < 3.5) { $dpaIpsBuckets[3]['count']++; }
+                elseif ($v < 3.8) { $dpaIpsBuckets[4]['count']++; }
+                else { $dpaIpsBuckets[5]['count']++; }
+            }
+            if (isset($rFeat['attendance'])) {
+                $a = (float) $rFeat['attendance'];
+                $dAttSum += $a; $dAttN++;
+                if ($a >= 75.0) { $dAttSafe++; }
+                if ($a < 60.0) { $dpaAttBuckets[0]['count']++; }
+                elseif ($a < 75.0) { $dpaAttBuckets[1]['count']++; }
+                elseif ($a < 85.0) { $dpaAttBuckets[2]['count']++; }
+                elseif ($a < 95.0) { $dpaAttBuckets[3]['count']++; }
+                else { $dpaAttBuckets[4]['count']++; }
+            }
+            $sc = (float) $rRes->score;
+            $dRiskSum += $sc; $dRiskN++;
+            if ($sc < 2.0) { $dpaRiskBuckets[0]['count']++; }
+            elseif ($sc < 4.0) { $dpaRiskBuckets[1]['count']++; }
+            elseif ($sc < 6.0) { $dpaRiskBuckets[2]['count']++; }
+            elseif ($sc < 8.0) { $dpaRiskBuckets[3]['count']++; }
+            else { $dpaRiskBuckets[4]['count']++; }
+        }
+
+        $dpaDistWaves = [
+            'ips' => [
+                'buckets' => $dpaIpsBuckets,
+                'total' => $dIpsN,
+                'avg' => $dIpsN > 0 ? number_format($dIpsSum / $dIpsN, 2, ',', '.') : '-',
+                'highlight' => $dIpsN > 0 ? round(($dIpsGood / $dIpsN) * 100).'% di atas 3,00' : '-',
+                'color' => 'var(--ok)',
+            ],
+            'attendance' => [
+                'buckets' => $dpaAttBuckets,
+                'total' => $dAttN,
+                'avg' => $dAttN > 0 ? number_format($dAttSum / $dAttN, 1, ',', '.').'%' : '-',
+                'highlight' => $dAttN > 0 ? round(($dAttSafe / $dAttN) * 100).'% memenuhi syarat 75%' : '-',
+                'color' => 'var(--accent)',
+            ],
+            'risk' => [
+                'buckets' => $dpaRiskBuckets,
+                'total' => $dRiskN,
+                'avg' => $dRiskN > 0 ? number_format($dRiskSum / $dRiskN, 2, ',', '.').'/10' : '-',
+                'highlight' => $dRiskN.' mahasiswa teranalisis',
+                'color' => 'var(--warn)',
+            ],
+        ];
+
+        $buildDpaDistSvg = function (array $series, int $w = 780, int $h = 225) {
+            $buckets = $series['buckets'] ?? [];
+            $padL = 40; $padR = 26; $padT = 32; $padB = 38;
+            $innerPadX = 44;
+            $plotW = $w - $padL - $padR;
+            $plotH = $h - $padT - $padB;
+            $n = count($buckets);
+
+            $counts = array_map(fn ($b) => (int) ($b['count'] ?? 0), $buckets);
+            $maxVal = max(1, $counts !== [] ? max($counts) : 1);
+            $yMax = $maxVal <= 4 ? 4 : (int) (ceil($maxVal / 4) * 4);
+            if ($yMax === $maxVal) {
+                $yMax += max(1, (int) ceil($maxVal * 0.25));
+            }
+
+            $ticks = [];
+            for ($k = 0; $k <= 4; $k++) {
+                $ratio = $k / 4.0;
+                $gy = round($padT + (1.0 - $ratio) * $plotH, 1);
+                $ticks[] = ['y' => $gy, 'val' => (int) round($ratio * $yMax)];
+            }
+
+            $coords = [];
+            $usableW = max(1, $plotW - ($innerPadX * 2));
+            $peakIdx = 0;
+            $peakCount = -1;
+            foreach ($buckets as $i => $b) {
+                $x = $n > 1 ? round($padL + $innerPadX + ($i / ($n - 1)) * $usableW, 1) : round($padL + ($plotW / 2), 1);
+                $cnt = (int) ($b['count'] ?? 0);
+                if ($cnt > $peakCount) {
+                    $peakCount = $cnt;
+                    $peakIdx = $i;
+                }
+                $y = round($padT + (1.0 - ($cnt / $yMax)) * $plotH, 1);
+                $coords[] = ['x' => $x, 'y' => $y, 'label' => $b['label'], 'count' => $cnt];
+            }
+
+            $line = '';
+            $area = '';
+            if ($coords !== []) {
+                $line = 'M '.$coords[0]['x'].' '.$coords[0]['y'];
+                for ($i = 0; $i < count($coords) - 1; $i++) {
+                    $p1 = $coords[$i];
+                    $p2 = $coords[$i + 1];
+                    $midX = round(($p1['x'] + $p2['x']) / 2, 1);
+                    $line .= ' C '.$midX.' '.$p1['y'].', '.$midX.' '.$p2['y'].', '.$p2['x'].' '.$p2['y'];
+                }
+                $bottomY = $padT + $plotH;
+                $area = $line.' L '.$coords[count($coords) - 1]['x'].' '.$bottomY.' L '.$coords[0]['x'].' '.$bottomY.' Z';
+            }
+
+            return [
+                'w' => $w, 'h' => $h, 'padL' => $padL, 'padR' => $padR, 'padT' => $padT, 'padB' => $padB,
+                'plotW' => $plotW, 'plotH' => $plotH, 'peakIdx' => $peakIdx,
+                'ticks' => $ticks, 'coords' => $coords, 'line' => $line, 'area' => $area,
+            ];
+        };
+
+        $dpaWaveTabs = [
+            'ips' => ['title' => 'IPS', 'sub' => 'Rata-rata IPS'],
+            'attendance' => ['title' => 'Kehadiran', 'sub' => 'Rata-rata Hadir'],
+            'risk' => ['title' => 'Skor Risiko', 'sub' => 'Rata-rata Skor'],
+        ];
+    @endphp
+
+    <section class="dpa-panel mt-6" style="padding:1.45rem 1.65rem;" aria-label="Sebaran akademik anak bimbingan">
+        <div class="dpa-wave-head">
+            <div>
+                <h2 class="text-base font-semibold">Sebaran Akademik Bimbingan</h2>
+                <p class="mt-0.5 text-xs text-ink-3">Jumlah mahasiswa bimbingan pada tiap rentang nilai.</p>
+            </div>
+            <div class="dpa-tabs" role="tablist" aria-label="Pilih metrik sebaran bimbingan">
+                @foreach ($dpaWaveTabs as $tabKey => $tabMeta)
+                    <button type="button" class="dpa-tab {{ $tabKey === 'ips' ? 'is-active' : '' }}" data-dpa-wave-tab="{{ $tabKey }}" onclick="dpaSwitchWaveTab('{{ $tabKey }}')">
+                        {{ $tabMeta['title'] }}
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
+        @foreach ($dpaWaveTabs as $tabKey => $tabMeta)
+            @php
+                $series = $dpaDistWaves[$tabKey];
+                $svg = $buildDpaDistSvg($series);
+                $color = $series['color'];
+                $totalN = max(0, (int) ($series['total'] ?? 0));
+                $peakPt = $svg['coords'][$svg['peakIdx']] ?? null;
+                $peakPct = ($peakPt && $totalN > 0) ? round(($peakPt['count'] / $totalN) * 100, 1) : 0;
+            @endphp
+            <div data-dpa-wave-panel="{{ $tabKey }}" style="{{ $tabKey === 'ips' ? '' : 'display:none;' }}">
+                @if ($totalN === 0)
+                    <p class="mt-4 text-sm text-ink-2">Belum ada data analisis akademik untuk mahasiswa bimbingan Anda.</p>
+                @else
+                    <div class="dpa-wave-stats">
+                        <div>
+                            <span class="text-xs text-ink-3">{{ $tabMeta['sub'] }}</span>
+                            <div class="mono text-xl font-semibold text-ink" style="margin-top:2px;">{{ $series['avg'] }}</div>
+                        </div>
+                        <div class="dpa-wave-stat-sep">
+                            <span class="text-xs text-ink-3">Ringkasan</span>
+                            <div class="text-sm font-medium" style="color:{{ $color }};margin-top:3px;">{{ $series['highlight'] }}</div>
+                        </div>
+                    </div>
+
+                    <div class="dpa-wave-wrap" id="dpa-wave-box-{{ $tabKey }}">
+                        <div class="dpa-wave-scroll">
+                            <svg class="dpa-wave-svg" viewBox="0 0 {{ $svg['w'] }} {{ $svg['h'] }}" role="img" aria-label="Grafik sebaran {{ $tabMeta['title'] }} mahasiswa bimbingan">
+                                <defs>
+                                    <linearGradient id="dpaDistGrad_{{ $tabKey }}" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="{{ $color }}" stop-opacity="0.24" />
+                                        <stop offset="100%" stop-color="{{ $color }}" stop-opacity="0.01" />
+                                    </linearGradient>
+                                </defs>
+
+                                @foreach ($svg['ticks'] as $tk)
+                                    <line x1="{{ $svg['padL'] }}" y1="{{ $tk['y'] }}" x2="{{ $svg['padL'] + $svg['plotW'] }}" y2="{{ $tk['y'] }}"
+                                          stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+                                    <text x="{{ $svg['padL'] - 10 }}" y="{{ $tk['y'] + 4 }}" text-anchor="end" font-size="12" fill="var(--ink-3)" class="mono">{{ $tk['val'] }}</text>
+                                @endforeach
+
+                                <path d="{{ $svg['area'] }}" fill="url(#dpaDistGrad_{{ $tabKey }})" />
+                                <path d="{{ $svg['line'] }}" fill="none" stroke="{{ $color }}" stroke-width="3" stroke-linecap="round" />
+
+                                @foreach ($svg['coords'] as $pt)
+                                    @php $pct = $totalN > 0 ? round(($pt['count'] / $totalN) * 100, 1) : 0; @endphp
+                                    <text x="{{ $pt['x'] }}" y="{{ $pt['y'] - 12 }}" text-anchor="middle" font-size="13" font-weight="600"
+                                          fill="{{ $pt['count'] > 0 ? 'var(--ink)' : 'var(--ink-3)' }}" class="mono">{{ $pt['count'] }}</text>
+                                    <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="6" fill="{{ $color }}" stroke="var(--surface)" stroke-width="2.4" class="dpa-wave-dot"
+                                            onmouseenter="dpaShowWaveTip(event, '{{ $tabKey }}', @js($pt['label']), {{ $pt['count'] }}, {{ $pct }})"
+                                            onmousemove="dpaShowWaveTip(event, '{{ $tabKey }}', @js($pt['label']), {{ $pt['count'] }}, {{ $pct }})"
+                                            onclick="dpaShowWaveTip(event, '{{ $tabKey }}', @js($pt['label']), {{ $pt['count'] }}, {{ $pct }})"
+                                            onmouseleave="dpaHideWaveTip('{{ $tabKey }}')" />
+                                    <text x="{{ $pt['x'] }}" y="{{ $svg['padT'] + $svg['plotH'] + 26 }}" text-anchor="middle" font-size="12.5" fill="var(--ink-2)">{{ $pt['label'] }}</text>
+                                @endforeach
+                            </svg>
+                        </div>
+                        <div id="dpa-wave-tip-{{ $tabKey }}" class="dpa-wave-tip" role="status" aria-live="polite"></div>
+
+                        @if ($peakPt)
+                            <div id="dpa-wave-bar-{{ $tabKey }}" class="dpa-wave-mobile-bar">
+                                <span>Rentang <strong class="text-ink">{{ $peakPt['label'] }}</strong></span>
+                                <span class="mono font-semibold text-ink">{{ $peakPt['count'] }} mhs ({{ $peakPct }}%)</span>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        @endforeach
     </section>
 
     {{-- Daftar Mahasiswa Bimbingan --}}
@@ -778,6 +1047,53 @@
 
             applyFilters(false);
         })();
-    </script>
+    
+function dpaSwitchWaveTab(tab) {
+    document.querySelectorAll('[data-dpa-wave-tab]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.dpaWaveTab === tab);
+    });
+    document.querySelectorAll('[data-dpa-wave-panel]').forEach(panel => {
+        panel.style.display = panel.dataset.dpaWavePanel === tab ? '' : 'none';
+    });
+}
+
+function dpaEscHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function dpaShowWaveTip(evt, key, label, count, pct) {
+    const box = document.getElementById('dpa-wave-box-' + key);
+    const tip = document.getElementById('dpa-wave-tip-' + key);
+    const bar = document.getElementById('dpa-wave-bar-' + key);
+
+    if (bar) {
+        bar.innerHTML =
+            '<span>Rentang <strong class="text-ink">' + dpaEscHtml(label) + '</strong></span>' +
+            '<span class="mono font-semibold text-ink">' + count + ' mhs (' + pct + '%)</span>';
+    }
+    if (!box || !tip) return;
+
+    tip.innerHTML =
+        '<div style="font-weight:600;margin-bottom:3px;">Rentang ' + dpaEscHtml(label) + '</div>' +
+        '<div style="display:flex;justify-content:space-between;gap:12px;"><span>Jumlah</span><strong class="mono">' + count + ' mahasiswa</strong></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:12px;"><span>Proporsi</span><strong class="mono">' + pct + '%</strong></div>';
+
+    tip.style.display = 'block';
+    const rect = box.getBoundingClientRect();
+    let x = evt.clientX - rect.left + 14;
+    let y = evt.clientY - rect.top - tip.offsetHeight - 10;
+    if (x + tip.offsetWidth > rect.width - 6) x = evt.clientX - rect.left - tip.offsetWidth - 14;
+    if (x < 6) x = 6;
+    if (y < 4) y = Math.min(rect.height - tip.offsetHeight - 4, evt.clientY - rect.top + 14);
+    if (y < 4) y = 4;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+}
+
+function dpaHideWaveTip(key) {
+    const tip = document.getElementById('dpa-wave-tip-' + key);
+    if (tip) tip.style.display = 'none';
+}
+</script>
 @endif
 @endsection
