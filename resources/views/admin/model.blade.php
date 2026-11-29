@@ -6,7 +6,7 @@
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="rise">Model prediksi</h1>
-        <p class="rise mt-1.5 text-sm text-ink-2" style="--i: 1">Kalibrasi dan aktifkan ambang batas model aturan FTII UHAMKA (cadangan & pembanding analisis AI).</p>
+        <p class="rise mt-1.5 text-sm text-ink-2" style="--i: 1">Latih, evaluasi, dan aktifkan versi model ML (Random Forest / XGBoost + SHAP).</p>
     </div>
     <div class="flex flex-wrap gap-2 text-xs text-ink-2">
         <span style="padding:0.32rem 0.72rem;border-radius:9999px;border:1px solid var(--line);background:var(--surface);">Target F1 &ge; <strong class="mono text-ink">{{ \App\Support\Fmt::num($targetF1) }}</strong></span>
@@ -68,6 +68,13 @@
                                     @if (isset($v->metrics['baseline']))
                                         <p class="mt-2 text-ink-2">Aturan (data uji sama): F1 <span class="mono">{{ \App\Support\Fmt::num($v->metrics['baseline']['macro_f1'], 3) }}</span> · Recall T <span class="mono">{{ \App\Support\Fmt::num($v->metrics['baseline']['recall_high'], 3) }}</span></p>
                                     @endif
+                                    @if (! empty($v->metrics['candidates']))
+                                        <p class="mt-1 text-ink-2">Kandidat:
+                                            @foreach ($v->metrics['candidates'] as $name => $c)
+                                                {{ $name === 'xgboost' ? 'XGBoost' : 'Random Forest' }} (F1 {{ \App\Support\Fmt::num($c['test_macro_f1'], 3) }}, Rec {{ \App\Support\Fmt::num($c['test_recall_high'], 3) }})@if (! $loop->last) · @endif
+                                            @endforeach
+                                        </p>
+                                    @endif
                                     <table class="tbl mt-3 max-w-md">
                                         <thead><tr><th>Aktual \ Prediksi</th><th>Rendah</th><th>Sedang</th><th>Tinggi</th></tr></thead>
                                         <tbody>
@@ -84,6 +91,6 @@
             </tbody>
         </table>
     </div>
-    <p class="mt-4 text-xs text-ink-3">Analisis utama menggunakan <span class="mono">RISK_ENGINE=gemini</span> dengan model aturan aktif ini sebagai guardrail dan cadangan otomatis.</p>
+    <p class="mt-4 text-xs text-ink-3">Mode ML memakai <span class="mono">RISK_ENGINE=http</span> (<span class="mono">ml-service</span>); otomatis fallback ke model aturan bila layanan mati.</p>
 </section>
 @endsection
