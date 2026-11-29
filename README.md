@@ -2,7 +2,7 @@
 
 Sistem peringatan dini akademik berbasis AI untuk mahasiswa **FTII UHAMKA** (`https://peringatandini.online`). Capstone Project Kelompok 12.
 
-Stack: **Laravel 13**, **PHP 8.4+**, **Tailwind CSS 4 (Vite)**, **MySQL / PostgreSQL** (SQLite untuk pengujian), serta layanan model Python (**FastAPI, scikit-learn, XGBoost, SHAP**) di folder `ml-service`.
+Stack: **Laravel 13**, **PHP 8.4+**, **Tailwind CSS 4 (Vite)**, **MySQL / PostgreSQL** (SQLite untuk pengujian), dengan arsitektur **Hybrid AI (Gemini LLM + Guardrail Rumus Resmi FTII UHAMKA)**.
 
 ## Fitur Utama
 
@@ -45,7 +45,7 @@ php artisan serve
 | 20 SKS Pengayaan & 4 Syarat SKPI | Pengayaan & SKPI, Verifikasi SKPI | `EnrichmentCatalog`, `Student\EnrichmentController`, `SkpiDocumentController` |
 | Pendampingan DPA & Privasi | Mahasiswa bimbingan, Riwayat bimbingan, Privasi & pengingat | `Dpa\GuidanceController`, `Student\PrivacyController` |
 | Notifikasi & Audit Akses | Sidebar Notifikasi, Catatan akses, Audit AI | `NotificationPollController`, `AccessLogController`, `Validator\AuditController` |
-| Data Historis & Model ML | Data historis, Model prediksi | `Admin\HistoricalDataController`, `ModelService`, `ThresholdTrainer` |
+| Data Historis & Kalibrasi Ambang | Data historis, Model prediksi | `Admin\HistoricalDataController`, `ModelService`, `ThresholdTrainer` |
 
 ## Pengujian
 

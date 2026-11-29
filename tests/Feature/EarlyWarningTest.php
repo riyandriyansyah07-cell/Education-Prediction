@@ -31,14 +31,6 @@ class EarlyWarningTest extends TestCase
         ]);
     }
 
-    private function mlVersion(bool $active = true): ModelVersion
-    {
-        return ModelVersion::create([
-            'version' => 'ml-v2', 'algorithm' => 'XGBoost + SHAP',
-            'params' => ['sedang' => 2.0, 'tinggi' => 5.75, 'engine' => 'ml', 'artifact' => 'ml-v2', 'algorithm' => 'xgboost'],
-            'meets_target' => true, 'is_active' => $active,
-        ]);
-    }
 
     private function users(): array
     {
@@ -110,58 +102,8 @@ class EarlyWarningTest extends TestCase
         $this->assertSame(0, RiskResult::count());
     }
 
-    public function test_mesin_ml_memakai_layanan_dan_faktor_dari_shap(): void
-    {
-        config(['risk.engine' => 'http']);
-        $this->ruleVersion(false);
-        $ml = $this->mlVersion();
-        Http::fake(['*/predict' => Http::response(['version' => 'ml-v2', 'results' => [[
-            'score' => 6.4, 'level' => 'tinggi',
-            'probabilities' => ['rendah' => 0.0, 'sedang' => 0.2, 'tinggi' => 0.8],
-            'contributions' => ['attendance' => 0.4, 'ips' => 1.6, 'failed_ratio' => -0.2, 'ips_delta' => 0.0],
-        ]]])]);
 
-        $out = app(RiskEngine::class)->assess(self::RISKY);
 
-        $this->assertSame('tinggi', $out['level']);
-        $this->assertSame($ml->id, $out['model_version_id']);
-        $this->assertSame(['ips', 'attendance'], array_column($out['factors'], 'key'));
-        $this->assertFalse($out['explanation_unavailable']);
-        Http::assertSent(fn ($r) => $r['version'] === 'ml-v2' && ! array_key_exists('credits', $r['instances'][0]));
-    }
-
-    public function test_shap_gagal_tidak_mencampur_faktor_model_aturan(): void
-    {
-        config(['risk.engine' => 'http']);
-        $this->ruleVersion(false);
-        $ml = $this->mlVersion();
-        Http::fake(['*/predict' => Http::response(['version' => 'ml-v2', 'results' => [[
-            'score' => 6.4, 'level' => 'tinggi',
-            'probabilities' => ['rendah' => 0.0, 'sedang' => 0.2, 'tinggi' => 0.8],
-            'contributions' => null,
-        ]]])]);
-
-        $out = app(RiskEngine::class)->assess(self::RISKY);
-
-        $this->assertSame('tinggi', $out['level']);
-        $this->assertSame($ml->id, $out['model_version_id']);
-        $this->assertSame([], $out['factors']);
-        $this->assertTrue($out['explanation_unavailable']);
-    }
-
-    public function test_layanan_mati_memakai_model_aturan_sebagai_cadangan(): void
-    {
-        config(['risk.engine' => 'http']);
-        $rule = $this->ruleVersion(false);
-        $this->mlVersion();
-        Http::fake(['*' => Http::response('gagal', 500)]);
-
-        $out = app(RiskEngine::class)->assess(self::RISKY);
-
-        $this->assertSame($rule->id, $out['model_version_id']);
-        $this->assertSame('tinggi', $out['level']);
-        $this->assertNotEmpty($out['factors']);
-    }
 
     public function test_pencarian_akun_dpa_nonaktif_email_kosong_dan_validasi_dpa(): void
     {
@@ -225,45 +167,16 @@ class EarlyWarningTest extends TestCase
         return $dataset;
     }
 
-    public function test_pelatihan_ml_menyimpan_versi_dengan_pembanding_aturan(): void
+
+    public function test_kalibrasi_model_aturan_menyimpan_versi_baru(): void
     {
-        config(['risk.engine' => 'http']);
-        Http::fake(['*/train' => Http::response([
-            'version' => 'ml-v1', 'algorithm' => 'xgboost', 'params' => ['sedang' => 2.0, 'tinggi' => 5.75],
-            'metrics' => ['macro_f1' => 0.88, 'recall_high' => 1.0, 'confusion' => []],
-            'candidates' => [], 'feature_importance' => ['ips' => 0.5],
-        ])]);
-
-        $version = app(ModelService::class)->train($this->dataset());
-
-        $this->assertSame('ml-v1', $version->version);
-        $this->assertSame('XGBoost + SHAP', $version->algorithm);
-        $this->assertSame('ml', $version->params['engine']);
-        $this->assertTrue($version->meets_target);
-        $this->assertFalse($version->is_active);
-        $this->assertArrayHasKey('baseline', $version->metrics);
-    }
-
-    public function test_pelatihan_tanpa_layanan_jatuh_ke_model_aturan(): void
-    {
-        config(['risk.engine' => 'http']);
-        Http::fake(['*' => Http::response('', 503)]);
-
         $version = app(ModelService::class)->train($this->dataset());
 
         $this->assertSame('aturan-v1', $version->version);
         $this->assertSame('rule', $version->params['engine']);
+        $this->assertFalse($version->is_active);
     }
 
-    public function test_pelatihan_ditolak_layanan_menampilkan_pesan(): void
-    {
-        config(['risk.engine' => 'http']);
-        Http::fake(['*' => Http::response(['detail' => 'Kelas tinggi hanya 2 baris pada data latih.'], 422)]);
-
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Kelas tinggi');
-        app(ModelService::class)->train($this->dataset());
-    }
 
     public function test_versi_di_bawah_target_tidak_bisa_diaktifkan(): void
     {

@@ -36,13 +36,9 @@ class ModelController extends Controller
             return back()->withErrors(['dataset_id' => $e->getMessage()]);
         }
 
-        $note = config('risk.engine') === 'http' && ! $models->isMl($version)
-            ? ' Layanan model Python tidak menjawab, jadi yang dilatih model aturan.'
-            : '';
-
-        return redirect()->route('admin.model')->with('status', ($version->meets_target
+        return redirect()->route('admin.model')->with('status', $version->meets_target
             ? "Versi {$version->version} memenuhi target dan siap diaktifkan."
-            : "Versi {$version->version} di bawah target. Model aktif yang sekarang tetap dipakai.").$note);
+            : "Versi {$version->version} di bawah target. Model aktif yang sekarang tetap dipakai.");
     }
 
     public function activate(ModelVersion $version, ModelService $models): RedirectResponse
