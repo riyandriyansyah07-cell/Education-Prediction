@@ -83,9 +83,9 @@ class ValidatorAuditTest extends TestCase
 
         $this->actingAs($validator)->get(route('validator.audit'))
             ->assertOk()
-            ->assertSee('Audit & Validasi Hasil AI Gemini')
+            ->assertSee('Validasi Penilaian AI')
             ->assertSee('Aulia Azzahra')
-            ->assertSee('Gemini AI');
+            ->assertSee('Analisis AI');
     }
 
     public function test_validator_dapat_menandai_sesuai_dan_perlu_koreksi_serta_ekspor_csv(): void

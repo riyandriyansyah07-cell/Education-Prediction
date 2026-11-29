@@ -98,7 +98,7 @@ class AdminDashboardTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.dasbor'))
             ->assertOk()
-            ->assertSee('Dasbor Ringkasan Akademik')
+            ->assertSee('Dasboard Akademik')
             ->assertSee('Teknik Informatika')
             ->assertSee('Teknik Elektro')
             ->assertSee('Angkatan 2023')
