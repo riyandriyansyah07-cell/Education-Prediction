@@ -208,7 +208,19 @@ class AccountTicketController extends Controller
         $rawToken = $isSelfRegistered ? null : Str::random(64);
         $targetEmail = strtolower(trim((string) $ticket->email));
 
-        DB::transaction(function () use ($ticket, $data, $request, $rawToken, $isSelfRegistered, &$targetEmail) {
+        // S1: Cegah bentrok email duplikat antar pengguna berbeda sebelum transaksi database
+        if ($targetEmail !== '') {
+            $emailOwner = User::where('email', $targetEmail)
+                ->where('username', '!=', $ticket->username)
+                ->first();
+            if ($emailOwner) {
+                return back()->withErrors([
+                    'ticket' => "Email {$targetEmail} sudah digunakan oleh akun lain ({$emailOwner->username}). Tolak tiket ini atau minta pemohon menggunakan email berbeda.",
+                ]);
+            }
+        }
+
+                DB::transaction(function () use ($ticket, $data, $request, $rawToken, $isSelfRegistered, &$targetEmail) {
             $existingUser = User::where('username', $ticket->username)->first();
             $placeholderPassword = Str::random(32);
 
