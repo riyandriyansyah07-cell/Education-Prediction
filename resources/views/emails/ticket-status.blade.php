@@ -34,8 +34,11 @@
                 Jika tombol tidak berfungsi, salin tautan berikut ke peramban: {{ $setPasswordUrl }}
             </p>
         @else
+            <p style="margin:0 0 16px;line-height:1.6;">
+                Akunmu sudah aktif. Klik tombol di bawah untuk langsung masuk menggunakan NIM atau email beserta kata sandi yang sudah kamu buat:
+            </p>
             <p style="margin:20px 0 0;">
-                <a href="{{ $loginUrl }}" style="display:inline-block;padding:10px 18px;background:#0f766e;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Masuk ke Aplikasi</a>
+                <a href="{{ $loginUrl }}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">Masuk ke Portal</a>
             </p>
         @endif
     @else

@@ -204,10 +204,11 @@ class AccountTicketController extends Controller
             }
         }
 
-        $rawToken = Str::random(64);
+        $isSelfRegistered = str_starts_with((string) $ticket->ticket_code, 'REG-');
+        $rawToken = $isSelfRegistered ? null : Str::random(64);
         $targetEmail = strtolower(trim((string) $ticket->email));
 
-        DB::transaction(function () use ($ticket, $data, $request, $rawToken, &$targetEmail) {
+        DB::transaction(function () use ($ticket, $data, $request, $rawToken, $isSelfRegistered, &$targetEmail) {
             $existingUser = User::where('username', $ticket->username)->first();
             $placeholderPassword = Str::random(32);
 
@@ -239,16 +240,20 @@ class AccountTicketController extends Controller
                     }
                 } else {
                     $resolvedEmail = strtolower(trim((string) ($existingUser->email ?: $ticket->email)));
-                    $existingUser->update([
+                    $updatePayload = [
                         'email' => $resolvedEmail ?: $existingUser->email,
                         'program_studi' => $existingUser->program_studi ?: ($role === User::ROLE_STUDENT ? $ticket->program_studi : null),
                         'is_active' => true,
-                    ]);
+                    ];
+                    if ($role === User::ROLE_STUDENT && ! empty($data['dpa_id'])) {
+                        $updatePayload['dpa_id'] = (int) $data['dpa_id'];
+                    }
+                    $existingUser->update($updatePayload);
                     $targetEmail = $resolvedEmail ?: $targetEmail;
                 }
             }
 
-            if ($targetEmail !== '') {
+            if ($targetEmail !== '' && $rawToken !== null) {
                 DB::table('password_reset_tokens')->updateOrInsert(
                     ['email' => $targetEmail],
                     [
@@ -258,9 +263,13 @@ class AccountTicketController extends Controller
                 );
             }
 
+            $defaultNote = $isSelfRegistered
+                ? 'Akun pendaftaran mandirimu sudah aktif. Silakan langsung masuk menggunakan NIM/Email dan kata sandi yang sudah kamu buat.'
+                : 'Akun telah aktif dan tautan pengaturan kata sandi sekali pakai sudah dikirim ke email pemohon.';
+
             $ticket->update([
                 'status' => AccountTicket::STATUS_APPROVED,
-                'admin_note' => ($data['admin_note'] ?? null) ?: 'Akun telah aktif dan tautan pengaturan kata sandi sekali pakai sudah dikirim ke email pemohon.',
+                'admin_note' => ($data['admin_note'] ?? null) ?: $defaultNote,
                 'processed_by' => $request->user()->id,
                 'processed_at' => now(),
             ]);
@@ -268,10 +277,9 @@ class AccountTicketController extends Controller
 
         $mailNote = '';
         if ($targetEmail !== '') {
-            $setPasswordUrl = route('sandi.atur.form', [
-                'token' => $rawToken,
-                'email' => $targetEmail,
-            ]);
+            $setPasswordUrl = $rawToken !== null
+                ? route('sandi.atur.form', ['token' => $rawToken, 'email' => $targetEmail])
+                : null;
 
             try {
                 Mail::to($targetEmail)->send(new AccountTicketMail(
@@ -279,7 +287,9 @@ class AccountTicketController extends Controller
                     $setPasswordUrl,
                     self::TOKEN_EXPIRY_HOURS,
                 ));
-                $mailNote = " Tautan pengaturan kata sandi sekali pakai (berlaku ".self::TOKEN_EXPIRY_HOURS." jam) telah dikirim ke {$targetEmail}.";
+                $mailNote = $isSelfRegistered
+                    ? " Email pemberitahuan aktivasi dan tautan login telah dikirim ke {$targetEmail}."
+                    : " Tautan pengaturan kata sandi sekali pakai (berlaku ".self::TOKEN_EXPIRY_HOURS." jam) telah dikirim ke {$targetEmail}.";
             } catch (\Throwable $e) {
                 Log::warning('Email notifikasi persetujuan tiket gagal dikirim: '.$e->getMessage());
                 $mailNote = ' Namun email gagal terkirim — cek pengaturan SMTP di .env.';
