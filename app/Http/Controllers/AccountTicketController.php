@@ -71,6 +71,7 @@ class AccountTicketController extends Controller
                 AccountTicket::TYPE_STUDENT,
                 AccountTicket::TYPE_DPA,
                 AccountTicket::TYPE_RESET,
+                AccountTicket::TYPE_OTHER,
             ])],
             'name' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9.\-]+$/'],
@@ -181,7 +182,19 @@ class AccountTicketController extends Controller
             'admin_note' => ['nullable', 'string', 'max:300'],
         ]);
 
-        // S3: Tiket reset kata sandi TIDAK boleh membuat akun baru bila username tidak ditemukan.
+        // Tiket masalah akun / bantuan lainnya: cukup tandai selesai dengan catatan admin
+        if ($ticket->request_type === AccountTicket::TYPE_OTHER) {
+            $ticket->update([
+                'status' => AccountTicket::STATUS_APPROVED,
+                'admin_note' => ($data['admin_note'] ?? null) ?: 'Kendala akun telah ditindaklanjuti oleh Admin Sekretariat FTII.',
+                'processed_by' => $request->user()->id,
+                'processed_at' => now(),
+            ]);
+
+            return back()->with('status', "E-Ticket {$ticket->ticket_code} ditandai selesai ditindaklanjuti.");
+        }
+
+                // S3: Tiket reset kata sandi TIDAK boleh membuat akun baru bila username tidak ditemukan.
         if ($ticket->request_type === AccountTicket::TYPE_RESET) {
             $targetUser = User::where('username', $ticket->username)->first();
             if (! $targetUser) {
@@ -193,18 +206,6 @@ class AccountTicketController extends Controller
 
         $rawToken = Str::random(64);
         $targetEmail = strtolower(trim((string) $ticket->email));
-
-        if ($ticket->request_type !== AccountTicket::TYPE_RESET && $targetEmail !== '') {
-            $existingByUsername = User::where('username', $ticket->username)->first();
-            if (! $existingByUsername) {
-                $emailOwner = User::whereRaw('LOWER(email) = ?', [$targetEmail])->first();
-                if ($emailOwner) {
-                    return back()->withErrors([
-                        'ticket' => "Email {$targetEmail} sudah digunakan oleh akun lain ({$emailOwner->username}). Tolak tiket ini atau minta pemohon memakai email lain.",
-                    ]);
-                }
-            }
-        }
 
         DB::transaction(function () use ($ticket, $data, $request, $rawToken, &$targetEmail) {
             $existingUser = User::where('username', $ticket->username)->first();

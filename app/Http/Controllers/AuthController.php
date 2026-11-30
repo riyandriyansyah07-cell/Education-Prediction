@@ -95,7 +95,7 @@ class AuthController extends Controller
 
         $nim = trim($data['username']);
         $email = Str::lower(trim($data['email']));
-        $studentRef = Pseudonym::of($nim);
+        $studentRef = Pseudonym::ref($nim);
 
         $user = DB::transaction(function () use ($data, $nim, $email, $studentRef) {
             $created = User::create([

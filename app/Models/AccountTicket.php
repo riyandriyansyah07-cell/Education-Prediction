@@ -21,6 +21,8 @@ class AccountTicket extends Model
 
     public const TYPE_RESET = 'reset_sandi';
 
+    public const TYPE_OTHER = 'masalah_lain';
+
     public const STATUS_PENDING = 'menunggu';
 
     public const STATUS_APPROVED = 'disetujui';
@@ -46,6 +48,7 @@ class AccountTicket extends Model
         return match ($this->request_type) {
             self::TYPE_DPA => 'Akun Baru DPA',
             self::TYPE_RESET => 'Reset Kata Sandi',
+            self::TYPE_OTHER => 'Masalah Akun / Bantuan Lain',
             default => 'Akun Baru Mahasiswa',
         };
     }

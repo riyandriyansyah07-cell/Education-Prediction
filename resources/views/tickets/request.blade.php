@@ -100,9 +100,9 @@
 <main class="mx-auto max-w-5xl px-4 py-8 sm:px-8 lg:py-10">
     <div>
         <p class="tkt-eyebrow">Layanan Akun Sekretariat FTII</p>
-        <h1 class="rise">E-Ticket Pengajuan Akun</h1>
+        <h1 class="rise">E-Ticket Bantuan &amp; Reset Sandi</h1>
         <p class="rise mt-1.5 max-w-[62ch] text-sm text-ink-2" style="--i: 1">
-            Ajukan pembuatan akun atau reset kata sandi ke Admin Sekretariat FTII. Setelah disetujui, tautan aman untuk mengatur kata sandi dikirim ke email aktifmu.
+            Ajukan reset kata sandi atau laporkan kendala akun lainnya ke Admin Sekretariat FTII. Mahasiswa baru dapat langsung membuat akun di <a href="{{ route('register') }}" class="font-medium text-accent hover:underline">Daftar Mandiri &rarr;</a>.
         </p>
     </div>
 
@@ -159,9 +159,8 @@
                 <div>
                     <label for="request_type" class="label">Jenis pengajuan</label>
                     <select id="request_type" name="request_type" class="input" required>
-                        <option value="akun_mahasiswa" @selected(old('request_type') === 'akun_mahasiswa')>Pembuatan Akun Baru Mahasiswa</option>
-                        <option value="akun_dpa" @selected(old('request_type') === 'akun_dpa')>Pembuatan Akun Baru DPA</option>
-                        <option value="reset_sandi" @selected(old('request_type') === 'reset_sandi')>Reset Kata Sandi (Lupa Password)</option>
+                        <option value="reset_sandi" @selected(old('request_type', 'reset_sandi') === 'reset_sandi')>Reset Kata Sandi (Lupa Password)</option>
+                        <option value="masalah_lain" @selected(old('request_type') === 'masalah_lain')>Masalah Akun / Kendala Lainnya</option>
                     </select>
                     @error('request_type')<p class="field-error" role="alert">{{ $message }}</p>@enderror
                 </div>
@@ -179,9 +178,9 @@
                     </div>
                 </div>
 
-                <div id="prodi-group">
+                <div id="prodi-group" style="display:none;">
                     <label for="program_studi" class="label">Program studi</label>
-                    <select id="program_studi" name="program_studi" class="input" required>
+                    <select id="program_studi" name="program_studi" class="input">
                         <option value="" disabled @selected(! old('program_studi'))>Pilih program studi...</option>
                         @foreach (\App\Models\AccountTicket::PROGRAMS as $prodi)
                             <option value="{{ $prodi }}" @selected(old('program_studi') === $prodi)>{{ $prodi }}</option>
@@ -198,8 +197,8 @@
                 </div>
 
                 <div>
-                    <label for="notes" class="label">Keterangan tambahan <span class="font-normal text-ink-3">(Nama DPA / Catatan)</span></label>
-                    <textarea id="notes" name="notes" rows="3" class="input" placeholder="Contoh: DPA Erizal, S.Kom., M.Kom.">{{ old('notes') }}</textarea>
+                    <label for="notes" class="label">Detail kendala / keterangan</label>
+                    <textarea id="notes" name="notes" rows="3" class="input" placeholder="Jelaskan kendalamu, misalnya: lupa password, salah prodi, ganti DPA, atau akun terkunci.">{{ old('notes') }}</textarea>
                     @error('notes')<p class="field-error" role="alert">{{ $message }}</p>@enderror
                 </div>
 

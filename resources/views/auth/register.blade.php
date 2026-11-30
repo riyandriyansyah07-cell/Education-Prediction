@@ -207,7 +207,7 @@
                 Sudah punya akun?
                 <a href="{{ route('login') }}" class="font-semibold text-ink hover:underline">Masuk di sini</a>
                 &middot;
-                <a href="{{ route('tiket.form') }}" class="text-ink-3 hover:underline">Akun DPA / Lupa sandi</a>
+                <a href="{{ route('tiket.form') }}" class="text-ink-3 hover:underline">Lupa sandi / Bantuan</a>
             </p>
         </div>
 

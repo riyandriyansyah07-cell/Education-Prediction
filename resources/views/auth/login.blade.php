@@ -289,7 +289,7 @@
             </div>
 
             <p class="text-xs text-ink-3" style="margin-top:0.85rem;">
-                Lupa kata sandi atau butuh akun DPA?
+                Lupa kata sandi atau kendala akun lainnya?
                 <a href="{{ route('tiket.form') }}" class="font-medium text-accent hover:underline">Ajukan E-Ticket &nearr;</a>
             </p>
 
