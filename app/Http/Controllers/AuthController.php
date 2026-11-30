@@ -155,6 +155,88 @@ class AuthController extends Controller
             ->with('status', "Pendaftaran berhasil (Kode {$ticket->ticket_code})! Akunmu sedang menunggu persetujuan aktivasi Admin Sekretariat FTII. Setelah disetujui, langsung masuk dengan NIM/Email dan kata sandi yang sudah kamu buat.");
     }
 
+    /** Halaman pendaftaran khusus DPA / Validator AI (tidak ditautkan di halaman publik). */
+    public function showStaffRegister(): View
+    {
+        return view('auth.register-staff');
+    }
+
+    /** Proses pendaftaran khusus DPA / Validator AI: wajib kode akses staf + tetap butuh aktivasi Admin. */
+    public function registerStaff(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'username' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9.\-]+$/', 'unique:users,username'],
+            'role' => ['required', 'string', Rule::in([User::ROLE_DPA, User::ROLE_VALIDATOR])],
+            'email' => ['required', 'email', 'max:120', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::min(8)],
+            'invite_code' => ['required', 'string', 'max:64'],
+        ], [
+            'username.regex' => 'NIDN / ID pegawai hanya boleh berisi huruf, angka, titik, dan strip.',
+            'username.unique' => 'NIDN / ID pegawai ini sudah terdaftar.',
+            'email.unique' => 'Email ini sudah digunakan oleh akun lain.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'invite_code.required' => 'Kode akses staf wajib diisi.',
+        ]);
+
+        $expectedCode = trim((string) config('risk.staff_invite_code', ''));
+        $givenCode = trim((string) $data['invite_code']);
+        if ($expectedCode === '' || ! hash_equals($expectedCode, $givenCode)) {
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation', 'invite_code']))
+                ->withErrors(['invite_code' => 'Kode akses staf tidak valid. Hubungi Sekretariat FTII untuk mendapatkan kode terbaru.']);
+        }
+
+        $username = trim($data['username']);
+        $email = Str::lower(trim($data['email']));
+        $name = trim($data['name']);
+        $role = $data['role'];
+        $roleLabel = $role === User::ROLE_VALIDATOR ? 'Validator AI' : 'DPA';
+
+        $ticket = DB::transaction(function () use ($name, $username, $email, $role, $roleLabel, $data) {
+            User::create([
+                'name' => $name,
+                'username' => $username,
+                'email' => $email,
+                'password' => Hash::make($data['password']),
+                'role' => $role,
+                'program_studi' => null,
+                'student_ref' => null,
+                'is_active' => false,
+            ]);
+
+            return AccountTicket::create([
+                'ticket_code' => 'REG-DPA-'.now()->format('Ymd').'-'.strtoupper(Str::random(4)),
+                'request_type' => AccountTicket::TYPE_DPA,
+                'name' => $name,
+                'username' => $username,
+                'program_studi' => null,
+                'email' => $email,
+                'notes' => "Pendaftaran mandiri staf ({$roleLabel}, kata sandi sudah diatur sendiri). Menunggu verifikasi & aktivasi Admin.",
+                'status' => AccountTicket::STATUS_PENDING,
+            ]);
+        });
+
+        try {
+            $adminEmails = User::where('role', User::ROLE_ADMIN)
+                ->where('is_active', true)
+                ->whereNotNull('email')
+                ->where('email', '!=', '')
+                ->pluck('email')
+                ->unique()
+                ->values();
+            foreach ($adminEmails as $adminEmail) {
+                Mail::to($adminEmail)->send(new AdminNewTicketMail($ticket));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim notifikasi pendaftaran staf ke Admin: '.$e->getMessage());
+        }
+
+        return redirect()->route('login')
+            ->with('status', "Pendaftaran akun {$roleLabel} berhasil (Kode {$ticket->ticket_code})! Menunggu aktivasi Admin Sekretariat FTII. Setelah disetujui, langsung masuk dengan NIDN/Email dan kata sandi yang sudah dibuat.");
+    }
+
     public function destroy(Request $request): RedirectResponse
     {
         Auth::logout();

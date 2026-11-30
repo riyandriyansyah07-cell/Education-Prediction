@@ -27,6 +27,12 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,10')
         ->name('register.store');
 
+    // Pendaftaran khusus DPA / Validator AI (URL tidak ditautkan di halaman publik + wajib kode akses & persetujuan Admin)
+    Route::get('/daftar-dpa', [AuthController::class, 'showStaffRegister'])->name('register.staff');
+    Route::post('/daftar-dpa', [AuthController::class, 'registerStaff'])
+        ->middleware('throttle:5,10')
+        ->name('register.staff.store');
+
     // Pengaturan kata sandi awal / reset melalui tautan sekali pakai bertoken (S1)
     Route::get('/atur-kata-sandi/{token}', [PasswordController::class, 'showSetup'])
         ->middleware('throttle:10,1')

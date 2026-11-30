@@ -126,4 +126,72 @@ class SelfRegistrationTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
     }
+
+    public function test_dosen_bisa_daftar_lewat_halaman_khusus_dengan_kode_akses(): void
+    {
+        Mail::fake();
+        config(['risk.staff_invite_code' => 'FTII-DPA-2026']);
+
+        $admin = User::create([
+            'name' => 'Admin FTII',
+            'username' => 'admin_staff_test',
+            'email' => 'admin.staff@uhamka.ac.id',
+            'password' => 'admin1234',
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+
+        $this->post(route('register.staff.store'), [
+            'name' => 'Dr. Andi Wijaya',
+            'username' => '0315088801',
+            'role' => User::ROLE_DPA,
+            'email' => 'andi.wijaya@uhamka.ac.id',
+            'password' => 'dosen1234',
+            'password_confirmation' => 'dosen1234',
+            'invite_code' => 'FTII-DPA-2026',
+        ])->assertRedirect(route('login'))->assertSessionHas('status');
+
+        $dpa = User::where('username', '0315088801')->firstOrFail();
+        $this->assertSame(User::ROLE_DPA, $dpa->role);
+        $this->assertFalse((bool) $dpa->is_active);
+
+        $ticket = AccountTicket::where('username', '0315088801')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.tiket.setujui', $ticket))->assertRedirect();
+        $this->assertTrue((bool) $dpa->fresh()->is_active);
+
+        $this->post(route('logout'));
+        $this->post(route('login.store'), [
+            'username' => '0315088801',
+            'password' => 'dosen1234',
+        ])->assertRedirect(route('beranda'));
+        $this->assertAuthenticatedAs($dpa);
+    }
+
+    public function test_daftar_staf_menolak_kode_akses_salah_dan_peran_admin(): void
+    {
+        Mail::fake();
+        config(['risk.staff_invite_code' => 'FTII-DPA-2026']);
+
+        $this->post(route('register.staff.store'), [
+            'name' => 'Salah Kode',
+            'username' => '0315088802',
+            'role' => User::ROLE_DPA,
+            'email' => 'salah.kode@uhamka.ac.id',
+            'password' => 'dosen1234',
+            'password_confirmation' => 'dosen1234',
+            'invite_code' => 'SALAH-123',
+        ])->assertSessionHasErrors('invite_code');
+        $this->assertDatabaseMissing('users', ['username' => '0315088802']);
+
+        $this->post(route('register.staff.store'), [
+            'name' => 'Coba Admin',
+            'username' => '0315088803',
+            'role' => User::ROLE_ADMIN,
+            'email' => 'coba.admin2@uhamka.ac.id',
+            'password' => 'dosen1234',
+            'password_confirmation' => 'dosen1234',
+            'invite_code' => 'FTII-DPA-2026',
+        ])->assertSessionHasErrors('role');
+        $this->assertDatabaseMissing('users', ['username' => '0315088803']);
+    }
 }
