@@ -21,6 +21,12 @@ Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'show'])->name('login');
     Route::post('/masuk', [AuthController::class, 'store'])->name('login.store');
 
+    // Pendaftaran mandiri instan khusus Mahasiswa (role dikunci ke mahasiswa + rate limit)
+    Route::get('/daftar', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/daftar', [AuthController::class, 'register'])
+        ->middleware('throttle:5,10')
+        ->name('register.store');
+
     // Pengaturan kata sandi awal / reset melalui tautan sekali pakai bertoken (S1)
     Route::get('/atur-kata-sandi/{token}', [PasswordController::class, 'showSetup'])
         ->middleware('throttle:10,1')

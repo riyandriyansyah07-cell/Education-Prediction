@@ -248,16 +248,16 @@
         <div class="lg-form-wrap">
             <p class="lg-eyebrow">Portal Akademik FTII UHAMKA</p>
             <h1 class="lg-title">Masuk ke akunmu</h1>
-            <p class="lg-sub">Gunakan NIM untuk mahasiswa, atau ID pegawai untuk DPA, Validator AI, dan Admin Sekretariat.</p>
+            <p class="lg-sub">Masuk dengan NIM atau email terdaftar (atau ID pegawai untuk DPA, Validator, dan Admin).</p>
 
             @include('partials.flash')
 
             <form id="login-form" method="POST" action="{{ route('login.store') }}" style="margin-top:1.5rem;display:flex;flex-direction:column;gap:1.05rem;" novalidate>
                 @csrf
                 <div>
-                    <label for="username" class="label">NIM atau ID pegawai</label>
+                    <label for="username" class="label">NIM, Email, atau ID pegawai</label>
                     <input id="username" name="username" type="text" inputmode="text" autocomplete="username" required autofocus
-                           value="{{ old('username') }}" placeholder="Contoh: 2303045009" class="input mono" aria-describedby="@error('username') username-error @enderror">
+                           value="{{ old('username') }}" placeholder="Contoh: 2303045009 atau nama@uhamka.ac.id" class="input mono" aria-describedby="@error('username') username-error @enderror">
                     @error('username')<p id="username-error" class="field-error" role="alert">{{ $message }}</p>@enderror
                 </div>
 
@@ -282,11 +282,16 @@
 
             <div class="lg-ticket-box">
                 <div style="min-width:0;flex:1 1 170px;">
-                    <p class="text-xs font-semibold text-ink">Belum punya akun atau lupa sandi?</p>
-                    <p class="text-xs text-ink-3" style="margin-top:2px;">Aktivasi dikirim otomatis ke email aktifmu.</p>
+                    <p class="text-xs font-semibold text-ink">Mahasiswa baru?</p>
+                    <p class="text-xs text-ink-3" style="margin-top:2px;">Buat akun mandiri dan langsung masuk tanpa menunggu.</p>
                 </div>
-                <a href="{{ route('tiket.form') }}" class="btn btn-quiet btn-sm" style="white-space:nowrap;font-size:12px;min-height:34px;padding:0.3rem 0.85rem;">Ajukan E-Ticket &nearr;</a>
+                <a href="{{ route('register') }}" class="btn btn-quiet btn-sm" style="white-space:nowrap;font-size:12px;min-height:34px;padding:0.3rem 0.85rem;">Daftar Mandiri &rarr;</a>
             </div>
+
+            <p class="text-xs text-ink-3" style="margin-top:0.85rem;">
+                Lupa kata sandi atau butuh akun DPA?
+                <a href="{{ route('tiket.form') }}" class="font-medium text-accent hover:underline">Ajukan E-Ticket &nearr;</a>
+            </p>
 
             <p class="text-xs text-ink-3" style="margin-top:1.1rem;">Sesi otomatis berakhir setelah 30 menit tanpa aktivitas demi keamanan akun.</p>
         </div>
