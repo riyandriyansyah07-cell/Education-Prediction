@@ -139,7 +139,7 @@
 
         <div class="rg-form-wrap">
             <h1 class="rg-title">Daftar mandiri mahasiswa</h1>
-            <p class="rg-sub">Isi data singkat di bawah ini untuk langsung membuat akun dan mengakses dasbor akademikmu.</p>
+            <p class="rg-sub">Isi data singkat dan buat kata sandimu sendiri. Setelah disetujui Admin Sekretariat, kamu bisa langsung masuk.</p>
 
             @include('partials.flash')
 
@@ -196,7 +196,7 @@
                 </div>
 
                 <button type="submit" class="rg-submit" style="margin-top:0.35rem;">
-                    <span>Buat Akun &amp; Masuk</span>
+                    <span>Daftar &amp; Ajukan Aktivasi</span>
                     <span class="rg-submit-circle" aria-hidden="true">
                         <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14L14 6M8 6h6v6"/></svg>
                     </span>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\AdminNewTicketMail;
 use App\Models\AccountTicket;
 use App\Models\StudentSetting;
 use App\Models\User;
@@ -12,6 +13,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -50,6 +53,15 @@ class AuthController extends Controller
                 ->withErrors(['username' => "Terlalu banyak percobaan. Coba lagi dalam {$seconds} detik."]);
         }
 
+        $candidate = str_contains($login, '@')
+            ? User::where('email', Str::lower($login))->first()
+            : User::where('username', $login)->first();
+
+        if ($candidate && ! $candidate->is_active && Hash::check($data['password'], (string) $candidate->password)) {
+            return back()->withInput($request->only('username'))
+                ->withErrors(['username' => 'Akunmu sudah terdaftar dan sedang menunggu aktivasi oleh Admin Sekretariat FTII.']);
+        }
+
         $credentials = str_contains($login, '@')
             ? ['email' => Str::lower($login), 'password' => $data['password'], 'is_active' => true]
             : ['username' => $login, 'password' => $data['password'], 'is_active' => true];
@@ -68,7 +80,7 @@ class AuthController extends Controller
         return redirect()->intended(route('beranda'));
     }
 
-    /** Halaman pendaftaran mandiri instan khusus Mahasiswa. */
+    /** Halaman pendaftaran mandiri Mahasiswa. */
     public function showRegister(): View
     {
         return view('auth.register', [
@@ -76,7 +88,7 @@ class AuthController extends Controller
         ]);
     }
 
-    /** Proses pendaftaran mandiri Mahasiswa (role dikunci ke mahasiswa, HMAC student_ref, langsung masuk). */
+    /** Proses pendaftaran mandiri Mahasiswa: buat akun nonaktif + tiket persetujuan aktivasi Admin. */
     public function register(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -95,30 +107,52 @@ class AuthController extends Controller
 
         $nim = trim($data['username']);
         $email = Str::lower(trim($data['email']));
+        $name = trim($data['name']);
         $studentRef = Pseudonym::ref($nim);
 
-        $user = DB::transaction(function () use ($data, $nim, $email, $studentRef) {
-            $created = User::create([
-                'name' => trim($data['name']),
+        $ticket = DB::transaction(function () use ($data, $name, $nim, $email, $studentRef) {
+            User::create([
+                'name' => $name,
                 'username' => $nim,
                 'email' => $email,
                 'password' => Hash::make($data['password']),
                 'role' => User::ROLE_STUDENT,
                 'program_studi' => $data['program_studi'],
                 'student_ref' => $studentRef,
-                'is_active' => true,
+                'is_active' => false,
             ]);
 
             StudentSetting::firstOrCreate(['student_ref' => $studentRef]);
 
-            return $created;
+            return AccountTicket::create([
+                'ticket_code' => 'REG-'.now()->format('Ymd').'-'.strtoupper(Str::random(4)),
+                'request_type' => AccountTicket::TYPE_STUDENT,
+                'name' => $name,
+                'username' => $nim,
+                'program_studi' => $data['program_studi'],
+                'email' => $email,
+                'notes' => 'Pendaftaran mandiri mahasiswa (kata sandi sudah diatur sendiri). Menunggu persetujuan aktivasi Admin.',
+                'status' => AccountTicket::STATUS_PENDING,
+            ]);
         });
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        try {
+            $adminEmails = User::where('role', User::ROLE_ADMIN)
+                ->where('is_active', true)
+                ->whereNotNull('email')
+                ->where('email', '!=', '')
+                ->pluck('email')
+                ->unique()
+                ->values();
+            foreach ($adminEmails as $adminEmail) {
+                Mail::to($adminEmail)->send(new AdminNewTicketMail($ticket));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim notifikasi pendaftaran mandiri ke Admin: '.$e->getMessage());
+        }
 
-        return redirect()->route('beranda')
-            ->with('status', 'Akun berhasil dibuat! Selamat datang, kamu bisa langsung mengisi atau mengimpor data akademikmu.');
+        return redirect()->route('login')
+            ->with('status', "Pendaftaran berhasil (Kode {$ticket->ticket_code})! Akunmu sedang menunggu persetujuan aktivasi Admin Sekretariat FTII. Setelah disetujui, langsung masuk dengan NIM/Email dan kata sandi yang sudah kamu buat.");
     }
 
     public function destroy(Request $request): RedirectResponse

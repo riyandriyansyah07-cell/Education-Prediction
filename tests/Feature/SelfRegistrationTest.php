@@ -2,38 +2,72 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountTicket;
 use App\Models\StudentSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class SelfRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_mahasiswa_bisa_daftar_mandiri_dan_langsung_masuk(): void
+    public function test_mahasiswa_daftar_mandiri_menunggu_persetujuan_admin_lalu_bisa_login(): void
     {
-        $res = $this->post(route('register.store'), [
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Admin FTII',
+            'username' => 'admin_test',
+            'email' => 'admin@uhamka.ac.id',
+            'password' => 'admin1234',
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+
+        $this->post(route('register.store'), [
             'name' => 'Budi Santoso',
             'username' => '2303045099',
             'program_studi' => 'Teknik Informatika',
             'email' => 'budi.santoso@uhamka.ac.id',
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
-        ]);
+        ])->assertRedirect(route('login'))->assertSessionHas('status');
 
-        $res->assertRedirect(route('beranda'));
-        $this->assertAuthenticated();
-
+        $this->assertGuest();
         $user = User::where('username', '2303045099')->firstOrFail();
         $this->assertSame(User::ROLE_STUDENT, $user->role);
+        $this->assertFalse((bool) $user->is_active);
         $this->assertSame('Teknik Informatika', $user->program_studi);
         $this->assertNotEmpty($user->student_ref);
         $this->assertTrue(StudentSetting::where('student_ref', $user->student_ref)->exists());
+
+        $ticket = AccountTicket::where('username', '2303045099')->where('status', AccountTicket::STATUS_PENDING)->firstOrFail();
+
+        // Sebelum disetujui Admin, login ditolak dengan pesan menunggu aktivasi
+        $this->post(route('login.store'), [
+            'username' => '2303045099',
+            'password' => 'rahasia123',
+        ])->assertSessionHasErrors('username');
+        $this->assertGuest();
+
+        // Admin menyetujui tiket -> akun aktif dan mahasiswa langsung bisa login pakai password sendiri
+        $this->actingAs($admin)->post(route('admin.tiket.setujui', $ticket))->assertRedirect();
+        $this->assertTrue((bool) $user->fresh()->is_active);
+
+        $this->post(route('logout'));
+        $this->post(route('login.store'), [
+            'username' => 'budi.santoso@uhamka.ac.id',
+            'password' => 'rahasia123',
+        ])->assertRedirect(route('beranda'));
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_daftar_mandiri_tidak_bisa_eskalasi_peran_menjadi_admin(): void
     {
+        Mail::fake();
+
         $this->post(route('register.store'), [
             'name' => 'Coba Admin',
             'username' => '2303045098',
@@ -42,14 +76,17 @@ class SelfRegistrationTest extends TestCase
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
             'role' => 'admin',
-        ])->assertRedirect(route('beranda'));
+        ])->assertRedirect(route('login'));
 
         $user = User::where('username', '2303045098')->firstOrFail();
         $this->assertSame(User::ROLE_STUDENT, $user->role);
+        $this->assertFalse((bool) $user->is_active);
     }
 
     public function test_daftar_mandiri_menolak_nim_dan_email_duplikat(): void
     {
+        Mail::fake();
+
         User::create([
             'name' => 'Sudah Ada',
             'username' => '2303045097',
