@@ -26,6 +26,9 @@ final class SheetValidator
         'absensi_persen' => 'kehadiran',
         'hadir' => 'kehadiran',
         'persen_kehadiran' => 'kehadiran',
+        'persentase_kehadiran' => 'kehadiran',
+        'presensi' => 'kehadiran',
+        'presensi_persen' => 'kehadiran',
         'nilai_huruf' => 'nilai',
         'nilai_angka' => 'nilai',
         'nilai_bobot' => 'nilai',
@@ -80,7 +83,8 @@ final class SheetValidator
         }
 
         $records = [];
-        $seen = [];
+        $seenCodes = [];
+        $seenNames = [];
         $today = now()->toDateString();
 
         foreach ($dataRows as $line => $cells) {
@@ -155,18 +159,35 @@ final class SheetValidator
                 $rowErrors[] = 'Kolom nilai tidak ditemukan.';
             }
 
-            $attendance = Grades::parseNumber($get('kehadiran'));
-            if ($attendance === null || $attendance < 0.0 || $attendance > 100.0) {
-                $rowErrors[] = 'Kehadiran harus angka 0 sampai 100 (persen).';
+            $rawAttendance = $get('kehadiran');
+            if ($rawAttendance === '' || $rawAttendance === '-') {
+                // Fallback aman saat kolom %Hadir kosong pada KHS resmi / MK Pengayaan non-kelas
+                $enrichment = EnrichmentCatalog::matchCourseName($name);
+                if ($enrichment && ! $enrichment['is_class_based']) {
+                    $attendance = 100.0;
+                } elseif ($isOfficialKhs) {
+                    $attendance = 85.0;
+                } else {
+                    $attendance = null;
+                    $rowErrors[] = 'Kehadiran harus angka 0 sampai 100 (persen), desimal 0–1, atau rasio (mis. 14/16).';
+                }
+            } else {
+                $attendance = Grades::normalizeAttendance($rawAttendance);
+                if ($attendance === null || $attendance < 0.0 || $attendance > 100.0) {
+                    $rowErrors[] = 'Kehadiran harus angka 0 sampai 100 (persen), desimal 0–1, atau rasio (mis. 14/16).';
+                }
             }
 
             if (isset($col['nim']) && $get('nim') !== '' && $get('nim') !== $ownerNim) {
                 $rowErrors[] = 'NIM pada berkas tidak sama dengan NIM akunmu.';
             }
 
-            $key = $semester.'|'.strtoupper($code);
-            if ($rowErrors === [] && isset($seen[$key])) {
-                $rowErrors[] = 'Mata kuliah ini sudah muncul di baris '.$seen[$key].' untuk semester yang sama.';
+            $codeKey = $semester.'|'.self::normalizeCourseCode($code);
+            $nameKey = $semester.'|'.self::normalizeCourseName($name);
+            if ($rowErrors === [] && isset($seenCodes[$codeKey])) {
+                $rowErrors[] = 'Kode mata kuliah duplikat: sudah muncul di baris '.$seenCodes[$codeKey].' untuk semester yang sama.';
+            } elseif ($rowErrors === [] && isset($seenNames[$nameKey])) {
+                $rowErrors[] = 'Nama mata kuliah duplikat: sudah muncul di baris '.$seenNames[$nameKey].' untuk semester yang sama.';
             }
 
             if ($rowErrors !== []) {
@@ -190,10 +211,11 @@ final class SheetValidator
                 'is_official_khs' => $isOfficialKhs,
             ]);
 
-            $seen[$key] = $line;
+            $seenCodes[$codeKey] = $line;
+            $seenNames[$nameKey] = $line;
             $records[] = [
                 'semester' => (int) $semester,
-                'course_code' => strtoupper($code),
+                'course_code' => self::canonicalCourseCode($code),
                 'course_name' => $name,
                 'credits' => (int) $sks,
                 'grade_point' => $point,
@@ -242,6 +264,24 @@ final class SheetValidator
         $text = ltrim(trim($text), "'");
 
         return preg_match('/^[=+\-@\t\r]/', $text) ? "'".$text : $text;
+    }
+
+    /** Bentuk kanonik kode MK untuk penyimpanan (huruf kapital, spasi dirapikan). */
+    public static function canonicalCourseCode(string $code): string
+    {
+        return strtoupper(trim((string) preg_replace('/\s+/', ' ', $code)));
+    }
+
+    /** Kunci normalisasi kode MK untuk deteksi duplikasi (mengabaikan spasi, strip, titik, garis bawah). */
+    public static function normalizeCourseCode(string $code): string
+    {
+        return (string) preg_replace('/[\s\-_.]+/', '', strtoupper(trim($code)));
+    }
+
+    /** Kunci normalisasi nama MK untuk deteksi duplikasi pada semester yang sama. */
+    public static function normalizeCourseName(string $name): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/', ' ', $name)));
     }
 
     private static function parseOptionalScore(string $raw, string $label, array &$rowErrors): ?float

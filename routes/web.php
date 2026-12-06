@@ -146,6 +146,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/tiket-akun', [AccountTicketController::class, 'adminIndex'])->name('tiket');
         Route::post('/tiket-akun/{ticket}/setujui', [AccountTicketController::class, 'approve'])->whereNumber('ticket')->name('tiket.setujui');
+        Route::post('/tiket-akun/{ticket}/kirim-ulang', [AccountTicketController::class, 'resendResetEmail'])->whereNumber('ticket')->name('tiket.kirim-ulang');
         Route::post('/tiket-akun/{ticket}/tolak', [AccountTicketController::class, 'reject'])->whereNumber('ticket')->name('tiket.tolak');
         Route::delete('/tiket-akun/{ticket}', [AccountTicketController::class, 'destroy'])->whereNumber('ticket')->name('tiket.hapus');
         Route::delete('/tiket-akun-riwayat', [AccountTicketController::class, 'clearProcessed'])->name('tiket.bersihkan');

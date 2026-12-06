@@ -61,6 +61,48 @@ final class Grades
     }
 
     /**
+     * Normalisasi nilai kehadiran ke rentang 0-100 (%):
+     * - Mendukung format persen Excel desimal (mis. 0.85 -> 85, 1.00 -> 100)
+     * - Mendukung format rasio pertemuan (mis. 14/16 -> 87.5)
+     * - Mendukung simbol persen dan desimal koma/titik (mis. "93,5%", "85%")
+     */
+    public static function normalizeAttendance(?string $raw): ?float
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $clean = trim(str_ireplace(['persen', '%'], '', $raw));
+        if ($clean === '' || $clean === '-') {
+            return null;
+        }
+
+        // Format rasio pertemuan, mis. 14/16 atau 12 / 14
+        if (preg_match('/^(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)$/', $clean, $m)) {
+            $hadir = (float) str_replace(',', '.', $m[1]);
+            $total = (float) str_replace(',', '.', $m[2]);
+            if ($total <= 0.0 || $hadir < 0.0 || $hadir > $total) {
+                return null;
+            }
+
+            return round(($hadir / $total) * 100.0, 2);
+        }
+
+        $compact = str_replace(' ', '', $clean);
+        $num = self::parseNumber($compact);
+        if ($num === null || $num < 0.0 || $num > 100.0) {
+            return null;
+        }
+
+        // Format persentase Excel yang dibaca OpenSpout sebagai desimal 0..1 (mis. 0.85 atau 1.00)
+        if (($num > 0.0 && $num < 1.0) || preg_match('/^1[.,]0+$/', $compact)) {
+            $num = $num * 100.0;
+        }
+
+        return round($num, 2);
+    }
+
+    /**
      * Kembalikan bobot 0-4, atau null bila nilai tidak dikenal.
      *
      * @param  string  $scale  'score100' (huruf A-E atau angka 0-100), 'bobot' (huruf atau bobot 0-4), atau 'huruf' (hanya huruf)

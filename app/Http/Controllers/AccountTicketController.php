@@ -225,8 +225,14 @@ class AccountTicketController extends Controller
             $placeholderPassword = Str::random(32);
 
             if ($ticket->request_type === AccountTicket::TYPE_RESET) {
-                // Sudah diverifikasi di atas bahwa $existingUser ada
-                $resolvedEmail = strtolower(trim((string) ($existingUser->email ?: $ticket->email)));
+                // Sudah diverifikasi di atas bahwa $existingUser ada.
+                // Jika email akun kosong atau masih domain dummy (.test/.local/example.com), pakai email aktif dari tiket.
+                $currentEmail = strtolower(trim((string) $existingUser->email));
+                $useTicketEmail = $currentEmail === '' || self::isPlaceholderEmail($currentEmail);
+                $resolvedEmail = $useTicketEmail
+                    ? strtolower(trim((string) $ticket->email))
+                    : $currentEmail;
+
                 $existingUser->update([
                     'email' => $resolvedEmail ?: $existingUser->email,
                     'is_active' => true,
@@ -288,30 +294,126 @@ class AccountTicketController extends Controller
         });
 
         $mailNote = '';
+        $fallbackUrl = null;
         if ($targetEmail !== '') {
             $setPasswordUrl = $rawToken !== null
                 ? route('sandi.atur.form', ['token' => $rawToken, 'email' => $targetEmail])
                 : null;
 
-            try {
-                Mail::to($targetEmail)->send(new AccountTicketMail(
-                    $ticket->fresh(),
-                    $setPasswordUrl,
-                    self::TOKEN_EXPIRY_HOURS,
-                ));
-                $mailNote = $isSelfRegistered
-                    ? " Email pemberitahuan aktivasi dan tautan login telah dikirim ke {$targetEmail}."
-                    : " Tautan pengaturan kata sandi sekali pakai (berlaku ".self::TOKEN_EXPIRY_HOURS." jam) telah dikirim ke {$targetEmail}.";
-            } catch (\Throwable $e) {
-                Log::warning('Email notifikasi persetujuan tiket gagal dikirim: '.$e->getMessage());
-                $mailNote = ' Namun email gagal terkirim — cek pengaturan SMTP di .env.';
+            [$sent, $mailNote] = $this->deliverTicketEmail(
+                $ticket->fresh(),
+                $targetEmail,
+                $setPasswordUrl,
+                $isSelfRegistered,
+            );
+            if (! $sent && $setPasswordUrl !== null) {
+                $fallbackUrl = $setPasswordUrl;
             }
         }
 
-        return redirect()->route('admin.tiket')->with(
+        $redirect = redirect()->route('admin.tiket')->with(
             'status',
             "Tiket {$ticket->ticket_code} disetujui. Akun {$ticket->username} kini aktif.{$mailNote}"
         );
+
+        return $fallbackUrl !== null
+            ? $redirect->with('fallback_reset_url', $fallbackUrl)->with('fallback_reset_email', $targetEmail)
+            : $redirect;
+    }
+
+    /** Kirim ulang tautan pengaturan/reset kata sandi sekali pakai untuk tiket yang sudah disetujui (BUG-002). */
+    public function resendResetEmail(Request $request, AccountTicket $ticket): RedirectResponse
+    {
+        if ($ticket->status !== AccountTicket::STATUS_APPROVED || $ticket->request_type === AccountTicket::TYPE_OTHER) {
+            return back()->withErrors(['ticket' => 'Kirim ulang email reset hanya tersedia untuk tiket akun/reset yang sudah disetujui.']);
+        }
+
+        $user = User::where('username', $ticket->username)->first();
+        if (! $user) {
+            return back()->withErrors(['ticket' => "Akun {$ticket->username} tidak ditemukan."]);
+        }
+
+        $currentEmail = strtolower(trim((string) $user->email));
+        $targetEmail = ($currentEmail !== '' && ! self::isPlaceholderEmail($currentEmail))
+            ? $currentEmail
+            : strtolower(trim((string) $ticket->email));
+
+        if ($targetEmail === '') {
+            return back()->withErrors(['ticket' => 'Alamat email tujuan kosong. Perbarui email akun terlebih dahulu.']);
+        }
+
+        $emailOwner = User::where('email', $targetEmail)->where('id', '!=', $user->id)->first();
+        if ($emailOwner) {
+            return back()->withErrors(['ticket' => "Email {$targetEmail} sudah digunakan oleh akun lain ({$emailOwner->username})."]);
+        }
+
+        $rawToken = Str::random(64);
+        DB::transaction(function () use ($user, $targetEmail, $rawToken) {
+            if (strtolower((string) $user->email) !== $targetEmail) {
+                $user->update(['email' => $targetEmail, 'is_active' => true]);
+            }
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $targetEmail],
+                [
+                    'token' => Hash::make($rawToken),
+                    'created_at' => now(),
+                ]
+            );
+        });
+
+        $setPasswordUrl = route('sandi.atur.form', ['token' => $rawToken, 'email' => $targetEmail]);
+        [$sent, $mailNote] = $this->deliverTicketEmail($ticket, $targetEmail, $setPasswordUrl, false);
+
+        $redirect = redirect()->route('admin.tiket')->with(
+            'status',
+            "Pengiriman ulang tautan sandi untuk {$ticket->ticket_code}:{$mailNote}"
+        );
+
+        return ! $sent
+            ? $redirect->with('fallback_reset_url', $setPasswordUrl)->with('fallback_reset_email', $targetEmail)
+            : $redirect;
+    }
+
+    /**
+     * Kirim email tiket dan deteksi konfigurasi mailer non-produksi (log) agar Admin tidak tertipu status terkirim.
+     *
+     * @return array{0:bool,1:string}
+     */
+    private function deliverTicketEmail(
+        AccountTicket $ticket,
+        string $targetEmail,
+        ?string $setPasswordUrl,
+        bool $isSelfRegistered,
+    ): array {
+        $mailer = (string) config('mail.default', 'log');
+        if ($mailer === 'log' && app()->environment('production')) {
+            Log::warning("MAIL_MAILER masih 'log' di production saat mengirim tiket {$ticket->ticket_code} ke {$targetEmail}.");
+
+            return [false, " Perhatian: MAIL_MAILER masih 'log' sehingga email tidak keluar ke inbox {$targetEmail}. Gunakan tautan cadangan di bawah atau aktifkan MAIL_MAILER=appsscript / smtp di .env."];
+        }
+
+        try {
+            Mail::to($targetEmail)->send(new AccountTicketMail(
+                $ticket,
+                $setPasswordUrl,
+                self::TOKEN_EXPIRY_HOURS,
+            ));
+
+            $note = $isSelfRegistered
+                ? " Email pemberitahuan aktivasi dan tautan login telah dikirim ke {$targetEmail}."
+                : " Tautan pengaturan kata sandi sekali pakai (berlaku ".self::TOKEN_EXPIRY_HOURS." jam) telah dikirim ke {$targetEmail}.";
+
+            return [true, $note];
+        } catch (\Throwable $e) {
+            Log::warning('Email notifikasi tiket gagal dikirim: '.$e->getMessage());
+
+            return [false, " Namun email gagal terkirim ke {$targetEmail} — cek pengaturan MAIL_MAILER (appsscript/smtp) di .env atau salin tautan cadangan di bawah."];
+        }
+    }
+
+    private static function isPlaceholderEmail(string $email): bool
+    {
+        return (bool) preg_match('/@(?:.+\.)?(?:test|local|invalid|example\.com)$/i', $email);
     }
 
     /** Tolak tiket pengajuan akun dengan catatan alasan. */

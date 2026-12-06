@@ -141,6 +141,7 @@ class ImportService
         }
 
         $validLetters = ['A', 'A-', 'AB', 'B+', 'B', 'B-', 'BC', 'C+', 'C', 'C-', 'D+', 'D', 'E'];
+        $seenPdfKeys = [];
 
         foreach ($lines as $line) {
             $line = trim((string) preg_replace('/\s+/', ' ', $line));
@@ -186,18 +187,18 @@ class ImportService
                     $before = array_slice($tokens, 0, $rataIdx);
                     $after = array_slice($tokens, $rataIdx + 1);
 
-                    // Ambil %Hadir bila tersedia setelah Rata2 (format koma, mis. 93,00 atau 100,00)
+                    // Ambil %Hadir bila tersedia setelah Rata2 (mendukung 93,00 / 93% / 0.93 / 100)
                     if ($after !== []) {
-                        $cand = (float) str_replace(',', '.', (string) end($after));
-                        if ($cand >= 0.0 && $cand <= 100.0) {
+                        $cand = Grades::normalizeAttendance((string) end($after));
+                        if ($cand !== null) {
                             $hadirVal = $cand;
                         }
                     }
 
                     // Fallback bila ada extractor PDF yang meletakkan %Hadir (koma) di depan Keaktifan
                     if ($before !== [] && preg_match('/^\d+,\d{2}$/', $before[0])) {
-                        $cand = (float) str_replace(',', '.', $before[0]);
-                        if ($hadirVal === null && $cand >= 0.0 && $cand <= 100.0) {
+                        $cand = Grades::normalizeAttendance($before[0]);
+                        if ($hadirVal === null && $cand !== null) {
                             $hadirVal = $cand;
                         }
                         array_shift($before);
@@ -210,12 +211,13 @@ class ImportService
                         }
                     }
                 } else {
-                    // Fallback untuk format PDF lain yang tidak memakai titik 2 desimal pada Rata2
-                    if (preg_match_all('/(\d{2,3},\d{2})/', $tail, $commaMatches)) {
-                        $cand = (float) str_replace(',', '.', (string) end($commaMatches[1]));
-                        if ($cand >= 0.0 && $cand <= 100.0) {
-                            $hadirVal = $cand;
-                        }
+                    // Fallback untuk format PDF lain: cek rasio (14/16), persen (93%), atau desimal koma (93,00)
+                    if (preg_match('/(\d+\s*\/\s*\d+)/', $tail, $ratioMatch)) {
+                        $hadirVal = Grades::normalizeAttendance($ratioMatch[1]);
+                    } elseif (preg_match('/(\d+(?:[.,]\d+)?)\s*%/', $tail, $pctMatch)) {
+                        $hadirVal = Grades::normalizeAttendance($pctMatch[1]);
+                    } elseif (preg_match_all('/(\d{1,3},\d{2})/', $tail, $commaMatches)) {
+                        $hadirVal = Grades::normalizeAttendance((string) end($commaMatches[1]));
                     }
                 }
 
@@ -264,9 +266,10 @@ class ImportService
                     $kehadiran = ($enrichment && ! $enrichment['is_class_based']) ? '100' : '85';
                 }
 
-                $rows[] = [
+                $pdfKey = $currentSemester.'|'.SheetValidator::normalizeCourseCode($code);
+                $rowPayload = [
                     (string) $currentSemester,
-                    $code,
+                    SheetValidator::canonicalCourseCode($code),
                     $namaMk,
                     $sks,
                     $nilaiHuruf,
@@ -276,6 +279,14 @@ class ImportService
                     $nilaiUts,
                     $nilaiUas,
                 ];
+
+                // Cegah baris duplikat akibat pergantian halaman PDF KHS
+                if (isset($seenPdfKeys[$pdfKey])) {
+                    $rows[$seenPdfKeys[$pdfKey]] = $rowPayload;
+                } else {
+                    $seenPdfKeys[$pdfKey] = count($rows);
+                    $rows[] = $rowPayload;
+                }
             }
         }
 

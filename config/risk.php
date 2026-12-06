@@ -10,6 +10,12 @@ return [
     // - "rule":   Model aturan berbobot murni di PHP (App\Support\RiskModel).
     'engine' => env('RISK_ENGINE', 'gemini'),
 
+    // Konfigurasi opsional layanan ML Python (hanya dipakai saat RISK_ENGINE=http)
+    'service_url' => env('RISK_SERVICE_URL', 'http://127.0.0.1:8001'),
+    'service_token' => env('RISK_SERVICE_TOKEN', ''),
+    'service_timeout' => (int) env('RISK_SERVICE_TIMEOUT', 3),
+    'train_timeout' => (int) env('RISK_TRAIN_TIMEOUT', 120),
+
     // Target evaluasi kalibrasi ambang batas (NFR-02). Versi model hanya bisa diaktifkan bila keduanya terpenuhi.
     'target_macro_f1' => 0.70,
     'target_recall_high' => 0.80,

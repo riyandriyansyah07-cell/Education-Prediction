@@ -11,6 +11,7 @@ use App\Models\RiskSnapshot;
 use App\Services\AccessLogger;
 use App\Services\RiskService;
 use App\Support\RiskModel;
+use App\Support\SheetValidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -115,10 +116,59 @@ class SummaryController extends Controller
 
         $semester = (int) $data['semester'];
         $today = now()->toDateString();
-        $savedCount = 0;
+
+        // BUG-003: Tolak duplikasi kode MK atau nama MK dalam satu pengiriman form
+        $seenCodes = [];
+        $seenNames = [];
+        foreach ($data['courses'] as $idx => $item) {
+            $normCode = SheetValidator::normalizeCourseCode($item['course_code']);
+            $normName = SheetValidator::normalizeCourseName($item['course_name']);
+
+            if (isset($seenCodes[$normCode])) {
+                return back()->withInput()->withErrors([
+                    "courses.{$idx}.course_code" => "Kode mata kuliah \"{$item['course_code']}\" duplikat dalam formulir yang sama.",
+                ]);
+            }
+            if (isset($seenNames[$normName])) {
+                return back()->withInput()->withErrors([
+                    "courses.{$idx}.course_name" => "Nama mata kuliah \"{$item['course_name']}\" duplikat dalam formulir yang sama.",
+                ]);
+            }
+            $seenCodes[$normCode] = true;
+            $seenNames[$normName] = true;
+        }
+
+        // Muat MK yang sudah ada di semester ini untuk mencegah duplikasi variasi spasi/strip kode maupun nama MK kembar
+        $existingRecords = AcademicRecord::where('student_ref', $ref)
+            ->where('semester', $semester)
+            ->get();
+
+        $existingByNormCode = [];
+        $existingByNormName = [];
+        foreach ($existingRecords as $rec) {
+            $existingByNormCode[SheetValidator::normalizeCourseCode($rec->course_code)] = $rec;
+            $existingByNormName[SheetValidator::normalizeCourseName($rec->course_name)] = $rec;
+        }
+
+        foreach ($data['courses'] as $idx => $item) {
+            $normCode = SheetValidator::normalizeCourseCode($item['course_code']);
+            $normName = SheetValidator::normalizeCourseName($item['course_name']);
+
+            if (! isset($existingByNormCode[$normCode]) && isset($existingByNormName[$normName])) {
+                $conflict = $existingByNormName[$normName];
+
+                return back()->withInput()->withErrors([
+                    "courses.{$idx}.course_name" => "Mata kuliah \"{$conflict->course_name}\" sudah terdaftar pada semester {$semester} dengan kode {$conflict->course_code}. Gunakan kode yang sama untuk memperbarui nilainya.",
+                ]);
+            }
+        }
+
+        $createdCount = 0;
+        $updatedCount = 0;
 
         foreach ($data['courses'] as $item) {
-            $code = strtoupper(trim($item['course_code']));
+            $canonicalCode = SheetValidator::canonicalCourseCode($item['course_code']);
+            $normCode = SheetValidator::normalizeCourseCode($canonicalCode);
             $aktif = isset($item['activity_score']) && $item['activity_score'] !== '' ? round((float) $item['activity_score'], 2) : null;
             $uts = isset($item['uts_score']) && $item['uts_score'] !== '' ? round((float) $item['uts_score'], 2) : null;
             $tugas = isset($item['assignment_score']) && $item['assignment_score'] !== '' ? round((float) $item['assignment_score'], 2) : null;
@@ -126,10 +176,8 @@ class SummaryController extends Controller
             $source = ($item['assignment_source'] ?? '') !== '' ? $item['assignment_source'] : ($tugas !== null ? 'mandiri' : null);
             $att = round((float) $item['attendance'], 2);
 
-            $existing = AcademicRecord::where('student_ref', $ref)
-                ->where('semester', $semester)
-                ->where('course_code', $code)
-                ->first();
+            $existing = $existingByNormCode[$normCode] ?? null;
+            $targetCode = $existing ? $existing->course_code : $canonicalCode;
 
             $preservedGradePoint = $existing?->grade_point !== null ? (float) $existing->grade_point : null;
             $preservedGradeInput = $existing?->grade_input;
@@ -152,7 +200,7 @@ class SummaryController extends Controller
                 [
                     'student_ref' => $ref,
                     'semester' => $semester,
-                    'course_code' => $code,
+                    'course_code' => $targetCode,
                 ],
                 [
                     'course_name' => trim($item['course_name']),
@@ -174,17 +222,30 @@ class SummaryController extends Controller
                     'is_official_khs' => $preservedOfficialKhs,
                 ]
             );
-            $savedCount++;
+
+            if ($existing) {
+                $updatedCount++;
+            } else {
+                $createdCount++;
+            }
         }
 
-        if ($savedCount > 0) {
+        if ($createdCount + $updatedCount > 0) {
             AccessLogger::record($user, $ref, 'input_cepat');
             $risk->refresh($ref, true);
         }
 
+        $summaryParts = [];
+        if ($createdCount > 0) {
+            $summaryParts[] = "{$createdCount} mata kuliah baru disimpan";
+        }
+        if ($updatedCount > 0) {
+            $summaryParts[] = "{$updatedCount} mata kuliah yang sudah ada diperbarui tanpa duplikasi";
+        }
+
         return redirect()->route('mhs.ringkasan', ['semester' => $semester])->with(
             'status',
-            "{$savedCount} mata kuliah semester {$semester} berhasil disimpan dan risiko langsung dihitung."
+            ucfirst(implode(' dan ', $summaryParts))." pada semester {$semester}. Risiko langsung dihitung."
         );
     }
 

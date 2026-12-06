@@ -31,6 +31,14 @@
     </div>
 @endif
 
+@if (session('fallback_reset_url'))
+    <div class="mt-5 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-xs text-ink">
+        <p class="font-semibold">Tautan Atur Kata Sandi Cadangan ({{ session('fallback_reset_email') }})</p>
+        <p class="mt-1 text-ink-2">Email belum berhasil terkirim oleh server. Salin tautan sekali pakai ini dan kirimkan secara aman ke pemohon:</p>
+        <input type="text" readonly value="{{ session('fallback_reset_url') }}" onclick="this.select()" class="input mono mt-2 w-full text-xs">
+    </div>
+@endif
+
 @if ($tickets->isEmpty())
     <div class="mt-8 bg-surface text-center text-sm text-ink-2" style="padding:2.25rem;border-style:dashed;">
         Belum ada tiket pengajuan akun pada filter ini.
@@ -106,10 +114,20 @@
                             </div>
                         </form>
                     </div>
-                @elseif ($t->admin_note)
-                    <p class="mt-3 border-t border-line pt-3 text-xs text-ink-2">
-                        <strong>{{ $t->processor?->name ?? 'Admin' }}:</strong> {{ $t->admin_note }}
-                    </p>
+                @else
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                        <p class="text-xs text-ink-2">
+                            @if ($t->admin_note)
+                                <strong>{{ $t->processor?->name ?? 'Admin' }}:</strong> {{ $t->admin_note }}
+                            @endif
+                        </p>
+                        @if ($t->status === 'disetujui' && $t->request_type !== 'lainnya')
+                            <form method="POST" action="{{ route('admin.tiket.kirim-ulang', $t) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-quiet btn-sm">Kirim Ulang Email Reset</button>
+                            </form>
+                        @endif
+                    </div>
                 @endif
             </article>
         @endforeach
