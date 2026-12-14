@@ -55,6 +55,8 @@ class BugfixVerificationTest extends TestCase
     {
         $this->assertSame(85.0, Grades::normalizeAttendance('0.85'));
         $this->assertSame(100.0, Grades::normalizeAttendance('1.00'));
+        $this->assertSame(100.0, Grades::normalizeAttendance('1'));
+        $this->assertSame(1.0, Grades::normalizeAttendance('1%'));
         $this->assertSame(87.5, Grades::normalizeAttendance('14/16'));
         $this->assertSame(93.5, Grades::normalizeAttendance('93,5%'));
         $this->assertNull(Grades::normalizeAttendance('150'));
