@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\AccountTicketMail;
 use App\Mail\AdminNewTicketMail;
+use App\Models\AcademicRecord;
 use App\Models\AccountTicket;
 use App\Models\StudentSetting;
 use App\Models\User;
@@ -436,10 +437,15 @@ class AccountTicketController extends Controller
                     ->first();
 
                 if ($pendingUser) {
-                    if ($pendingUser->student_ref) {
-                        StudentSetting::where('student_ref', $pendingUser->student_ref)->delete();
+                    $hasRecords = $pendingUser->student_ref
+                        && AcademicRecord::where('student_ref', $pendingUser->student_ref)->exists();
+
+                    if (! $hasRecords) {
+                        if ($pendingUser->student_ref) {
+                            StudentSetting::where('student_ref', $pendingUser->student_ref)->delete();
+                        }
+                        $pendingUser->delete();
                     }
-                    $pendingUser->delete();
                 }
             }
 

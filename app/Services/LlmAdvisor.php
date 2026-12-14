@@ -275,21 +275,16 @@ PROMPT;
         }
 
         $score = round(min(RiskModel::MAX_SCORE, max(0.0, (float) $raw['score'])), 2);
-        $level = strtolower(trim((string) ($raw['level'] ?? '')));
-        if (! in_array($level, RiskModel::LEVELS, true)) {
-            $level = RiskModel::classify($score);
-        }
+        // Selaraskan level awal dengan ambang skor sebelum evaluasi guardrail
+        $level = RiskModel::classify($score);
 
         // Guardrail aturan akademik: kehadiran di bawah 75% tidak boleh diklasifikasikan rendah
         $lowAtt = (int) ($features['low_attendance_courses'] ?? 0);
         $minAtt = (float) ($features['min_attendance'] ?? 100.0);
         if (($lowAtt > 0 || $minAtt < RiskModel::MIN_ATTENDANCE_LIMIT) && $level === 'rendah') {
-            $level = 'sedang';
             $score = max($score, 3.0);
+            $level = RiskModel::classify($score);
         }
-
-        // Selaraskan level dengan ambang skor
-        $level = RiskModel::classify($score);
 
         $factors = [];
         if (isset($raw['factors']) && is_array($raw['factors'])) {

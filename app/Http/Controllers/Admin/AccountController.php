@@ -170,6 +170,10 @@ class AccountController extends Controller
         }
         $user->save();
 
+        if (! $active && Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
         return redirect()->route('admin.akun')->with('status', 'Akun '.$user->username.' diperbarui.');
     }
 

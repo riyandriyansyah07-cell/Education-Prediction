@@ -23,5 +23,5 @@ return [
     'import_max_kb' => 2048,
 
     // Kode akses pendaftaran khusus dosen/staf (/daftar-dpa); ubah kapan saja lewat .env
-    'staff_invite_code' => env('STAFF_INVITE_CODE', 'FTII-DPA-2026'),
+    'staff_invite_code' => env('STAFF_INVITE_CODE', ''),
 ];
