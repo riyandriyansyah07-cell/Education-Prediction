@@ -385,12 +385,17 @@ PROMPT;
             return true;
         }
 
-        if (($key === 'ips_delta' || str_contains($label, 'tren'))
+        if (($key === 'ips_delta' || (str_contains($label, 'tren') && ! str_contains($label, 'kehadiran') && ! str_contains($label, 'presensi')))
             && isset($features['ips_delta']) && (float) $features['ips_delta'] >= 0.0) {
             return true;
         }
 
-        if (($key === 'enrichment' || str_contains($label, 'pengayaan'))
+        if (($key === 'attendance_delta' || (str_contains($label, 'tren') && (str_contains($label, 'kehadiran') || str_contains($label, 'presensi'))))
+            && isset($features['attendance_delta']) && (float) $features['attendance_delta'] >= 0.0) {
+            return true;
+        }
+
+        if ((in_array($key, ['enrichment', 'enrichment_sks'], true) || str_contains($label, 'pengayaan'))
             && (float) ($features['enrichment_risk_points'] ?? 0.0) <= 0.0) {
             return true;
         }

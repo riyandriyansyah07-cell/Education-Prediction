@@ -91,6 +91,10 @@ class AuthController extends Controller
     /** Proses pendaftaran mandiri Mahasiswa: buat akun nonaktif + tiket persetujuan aktivasi Admin. */
     public function register(Request $request): RedirectResponse
     {
+        if ($request->filled('email')) {
+            $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9.\-]+$/', 'unique:users,username'],
@@ -164,6 +168,10 @@ class AuthController extends Controller
     /** Proses pendaftaran khusus DPA / Validator AI: wajib kode akses staf + tetap butuh aktivasi Admin. */
     public function registerStaff(Request $request): RedirectResponse
     {
+        if ($request->filled('email')) {
+            $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9.\-]+$/', 'unique:users,username'],

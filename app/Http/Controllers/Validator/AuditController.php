@@ -168,7 +168,7 @@ class AuditController extends Controller
      */
     private function exportXlsx(array $data): BinaryFileResponse
     {
-        $tmpFile = tempnam(sys_get_temp_dir(), 'audit_ai_').'.xlsx';
+        $tmpFile = sys_get_temp_dir().DIRECTORY_SEPARATOR.'audit_ai_'.bin2hex(random_bytes(8)).'.xlsx';
         $writer = new XlsxWriter;
         $writer->openToFile($tmpFile);
 

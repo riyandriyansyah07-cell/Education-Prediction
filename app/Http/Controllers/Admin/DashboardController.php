@@ -148,7 +148,7 @@ class DashboardController extends Controller
      */
     private function exportXlsx(array $data, array $selectedCols): BinaryFileResponse
     {
-        $tmpFile = tempnam(sys_get_temp_dir(), 'rekap_risiko_').'.xlsx';
+        $tmpFile = sys_get_temp_dir().DIRECTORY_SEPARATOR.'rekap_risiko_'.bin2hex(random_bytes(8)).'.xlsx';
         $writer = new XlsxWriter;
         $writer->openToFile($tmpFile);
 

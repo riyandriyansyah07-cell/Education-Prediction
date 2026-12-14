@@ -142,7 +142,7 @@ class RiskEngine
             $mlScore = round((float) $r['score'], 2);
 
             $finalScore = $this->blendWithProjectionAndDpa($mlScore, $f);
-            $finalLevel = isset($f['dpa_activity_points']) || ! empty($f['is_projection'])
+            $finalLevel = isset($f['dpa_activity_points']) || isset($f['dpa_thesis_points']) || ! empty($f['is_projection'])
                 ? RiskModel::classify($finalScore, $thresholds)
                 : (string) $r['level'];
 

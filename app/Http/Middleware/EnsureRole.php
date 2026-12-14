@@ -19,10 +19,16 @@ class EnsureRole
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Akun tidak aktif. Hubungi sekretariat.'], 401);
+            }
+
             return redirect()->route('login')->withErrors(['username' => 'Akun tidak aktif. Hubungi sekretariat.']);
         }
 
-        abort_unless(in_array($user->role, $roles, true), 403);
+        if ($roles !== []) {
+            abort_unless(in_array($user->role, $roles, true), 403);
+        }
 
         return $next($request);
     }

@@ -50,7 +50,7 @@ Route::middleware('guest')->group(function () {
         ->name('tiket.submit');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'role'])->group(function () {
     Route::post('/keluar', [AuthController::class, 'destroy'])->name('logout');
     Route::get('/beranda', [PageController::class, 'home'])->name('beranda');
     Route::post('/onboarding/tutup', [OnboardingController::class, 'dismiss'])->name('onboarding.dismiss');

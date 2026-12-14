@@ -50,7 +50,7 @@ class EnrichmentController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, RiskService $risk): RedirectResponse
     {
         $codes = array_column(EnrichmentCatalog::all(), 'code');
 
@@ -102,6 +102,8 @@ class EnrichmentController extends Controller
             ]
         );
 
+        $risk->refresh($ref, false);
+
         $flash = $isFailedGrade
             ? "Catatan MK Pengayaan \"{$course['name']}\" disimpan dengan nilai E (belum lulus konversi, status otomatis diatur ke Sedang dicicil)."
             : "Catatan MK Pengayaan \"{$course['name']}\" ({$course['credits']} SKS) berhasil disimpan.";
@@ -109,7 +111,7 @@ class EnrichmentController extends Controller
         return redirect()->route('mhs.pengayaan')->with('status', $flash);
     }
 
-    public function updateStatus(Request $request, EnrichmentRecord $record): RedirectResponse
+    public function updateStatus(Request $request, EnrichmentRecord $record, RiskService $risk): RedirectResponse
     {
         abort_unless($record->student_ref === $request->user()->student_ref, 403);
 
@@ -141,16 +143,20 @@ class EnrichmentController extends Controller
             'grade' => $isConverted ? $data['grade'] : null,
         ]);
 
+        $risk->refresh($request->user()->student_ref, false);
+
         return redirect()->route('mhs.pengayaan')
             ->with('status', "Status \"{$record->course_name}\" diperbarui menjadi {$record->statusLabel()}.");
     }
 
-    public function destroy(Request $request, EnrichmentRecord $record): RedirectResponse
+    public function destroy(Request $request, EnrichmentRecord $record, RiskService $risk): RedirectResponse
     {
         abort_unless($record->student_ref === $request->user()->student_ref, 403);
 
         $name = $record->course_name;
         $record->delete();
+
+        $risk->refresh($request->user()->student_ref, false);
 
         return redirect()->route('mhs.pengayaan')
             ->with('status', "Catatan MK Pengayaan \"{$name}\" dihapus.");
@@ -194,6 +200,7 @@ class EnrichmentController extends Controller
         );
 
         $uploadedCount = 0;
+        $skippedVerified = [];
         if (Schema::hasTable('skpi_documents')) {
             $disk = Storage::disk('local');
             foreach (SkpiDocument::TYPES as $type) {
@@ -203,6 +210,11 @@ class EnrichmentController extends Controller
                 }
                 $file = $request->file($field);
                 $existing = SkpiDocument::where('student_ref', $ref)->where('type', $type)->first();
+                if ($existing && $existing->verification_status === SkpiDocument::STATUS_TERVERIFIKASI) {
+                    $skippedVerified[] = $existing->typeLabel();
+
+                    continue;
+                }
                 if ($existing && $existing->file_path && $disk->exists($existing->file_path)) {
                     $disk->delete($existing->file_path);
                 }
@@ -231,6 +243,10 @@ class EnrichmentController extends Controller
         $msg = $uploadedCount > 0
             ? "Status SKPI & {$uploadedCount} berkas bukti berhasil disimpan (menunggu verifikasi DPA/Sekretariat)."
             : 'Status 4 syarat wajib SKPI & tahap PKM berhasil diperbarui.';
+
+        if ($skippedVerified !== []) {
+            $msg .= ' Berkas yang sudah terverifikasi tidak dapat ditimpa ('.implode(', ', $skippedVerified).').';
+        }
 
         return redirect()->route('mhs.pengayaan')->with('status', $msg);
     }

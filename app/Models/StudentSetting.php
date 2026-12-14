@@ -114,6 +114,9 @@ class StudentSetting extends Model
         if ($currentSemester < 7 || ($this->thesis_status === null && $this->last_guidance_at === null)) {
             return null;
         }
+        if ($this->thesis_status === 'sidang_terjadwal') {
+            return 0.0;
+        }
         if ($this->thesis_status === 'belum_mulai' || $this->last_guidance_at === null) {
             return 1.0;
         }

@@ -13,6 +13,7 @@ use App\Models\ImportBatch;
 use App\Models\Reminder;
 use App\Models\RiskResult;
 use App\Models\RiskSnapshot;
+use App\Models\SkpiDocument;
 use App\Models\StudentSetting;
 use App\Models\User;
 use App\Services\Pseudonym;
@@ -21,6 +22,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
@@ -58,6 +61,12 @@ class AccountController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($request->exists('email')) {
+            $request->merge([
+                'email' => $request->filled('email') ? Str::lower(trim((string) $request->input('email'))) : null,
+            ]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9.\-]+$/', 'unique:users,username'],
@@ -108,6 +117,12 @@ class AccountController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        if ($request->exists('email')) {
+            $request->merge([
+                'email' => $request->filled('email') ? Str::lower(trim((string) $request->input('email'))) : null,
+            ]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'program_studi' => ['nullable', 'string', Rule::in(AccountTicket::PROGRAMS)],
@@ -164,7 +179,7 @@ class AccountController extends Controller
             return back()->withErrors(['delete' => 'Kamu tidak bisa menghapus akunmu sendiri.']);
         }
 
-        if ($user->role === User::ROLE_ADMIN) {
+        if ($user->role === User::ROLE_ADMIN && $user->is_active) {
             $activeAdmins = User::where('role', User::ROLE_ADMIN)->where('is_active', true)->count();
             if ($activeAdmins <= 1) {
                 return back()->withErrors(['delete' => 'Tidak bisa menghapus satu-satunya admin aktif.']);
@@ -188,6 +203,17 @@ class AccountController extends Controller
 
                 if (Schema::hasTable('enrichment_records')) {
                     EnrichmentRecord::where('student_ref', $ref)->delete();
+                }
+
+                if (Schema::hasTable('skpi_documents')) {
+                    $disk = Storage::disk('local');
+                    $docs = SkpiDocument::where('student_ref', $ref)->get();
+                    foreach ($docs as $doc) {
+                        if ($doc->file_path && $disk->exists($doc->file_path)) {
+                            $disk->delete($doc->file_path);
+                        }
+                    }
+                    SkpiDocument::where('student_ref', $ref)->delete();
                 }
             }
 

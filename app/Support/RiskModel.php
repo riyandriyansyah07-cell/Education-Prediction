@@ -305,7 +305,7 @@ final class RiskModel
         $failedRatio = (float) ($f['failed_ratio'] ?? 0.0);
         $repeatCourses = (int) ($f['repeat_courses'] ?? ($failedRatio >= 0.25 ? 2 : ($failedRatio > 0 ? 1 : 0)));
         $creditsDelta = (int) ($f['credits_delta'] ?? 0);
-        $enrichmentPenalty = max(0.0, min(1.5, (float) ($f['enrichment_risk_points'] ?? 0.0)));
+        $enrichmentPenalty = max(0.0, min(2.0, (float) ($f['enrichment_risk_points'] ?? 0.0)));
 
         // 1. Poin Semester Berjalan (0.0 s.d. 1.0)
         if (isset($f['current_semester_points']) && is_numeric($f['current_semester_points'])) {

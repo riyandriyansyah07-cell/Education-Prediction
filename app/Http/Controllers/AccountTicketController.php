@@ -429,12 +429,27 @@ class AccountTicketController extends Controller
             'admin_note.required' => 'Tuliskan alasan penolakan agar pemohon mengetahuinya.',
         ]);
 
-        $ticket->update([
-            'status' => AccountTicket::STATUS_REJECTED,
-            'admin_note' => trim($data['admin_note']),
-            'processed_by' => $request->user()->id,
-            'processed_at' => now(),
-        ]);
+        DB::transaction(function () use ($ticket, $data, $request) {
+            if (str_starts_with((string) $ticket->ticket_code, 'REG-')) {
+                $pendingUser = User::where('username', $ticket->username)
+                    ->where('is_active', false)
+                    ->first();
+
+                if ($pendingUser) {
+                    if ($pendingUser->student_ref) {
+                        StudentSetting::where('student_ref', $pendingUser->student_ref)->delete();
+                    }
+                    $pendingUser->delete();
+                }
+            }
+
+            $ticket->update([
+                'status' => AccountTicket::STATUS_REJECTED,
+                'admin_note' => trim($data['admin_note']),
+                'processed_by' => $request->user()->id,
+                'processed_at' => now(),
+            ]);
+        });
 
         $mailNote = '';
         if ($ticket->email) {

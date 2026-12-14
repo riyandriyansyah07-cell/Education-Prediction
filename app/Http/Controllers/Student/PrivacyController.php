@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -53,6 +54,9 @@ class PrivacyController extends Controller
     public function reminders(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $request->merge([
+            'email' => $request->filled('email') ? Str::lower(trim((string) $request->input('email'))) : null,
+        ]);
         $data = $request->validate([
             'email' => ['nullable', 'email', 'max:120', Rule::unique('users', 'email')->ignore($user->id)],
         ]);
