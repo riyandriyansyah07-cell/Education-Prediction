@@ -466,19 +466,19 @@
                                     </td>
                                     <td class="sum-td-meta num px-2 py-3 text-center" data-label="SKS">{{ $c->credits }}</td>
                                     <td class="sum-td-inp px-2 py-3 text-center" data-label="Hadir %">
-                                        <input type="number" step="0.1" min="0" max="100" name="courses[{{ $idx }}][attendance]" value="{{ $c->attendance }}" class="input sum-inp mono" required>
+                                        <input type="number" step="any" min="0" max="100" name="courses[{{ $idx }}][attendance]" value="{{ $c->attendance }}" class="input sum-inp mono" required>
                                     </td>
                                     <td class="sum-td-inp px-2 py-3 text-center" data-label="Keaktifan">
-                                        <input type="number" step="0.1" min="0" max="100" name="courses[{{ $idx }}][activity_score]" value="{{ $c->activity_score }}" placeholder="-" class="input sum-inp mono">
+                                        <input type="number" step="any" min="0" max="100" name="courses[{{ $idx }}][activity_score]" value="{{ $c->activity_score }}" placeholder="-" class="input sum-inp mono">
                                     </td>
                                     <td class="sum-td-inp px-2 py-3 text-center" data-label="Tugas">
-                                        <input type="number" step="0.1" min="0" max="100" name="courses[{{ $idx }}][assignment_score]" value="{{ $c->assignment_score }}" placeholder="-" class="input sum-inp mono">
+                                        <input type="number" step="any" min="0" max="100" name="courses[{{ $idx }}][assignment_score]" value="{{ $c->assignment_score }}" placeholder="-" class="input sum-inp mono">
                                     </td>
                                     <td class="sum-td-inp sum-td-inp-wide px-2 py-3 text-center" data-label="UTS">
-                                        <input type="number" step="0.1" min="0" max="100" name="courses[{{ $idx }}][uts_score]" value="{{ $c->uts_score }}" placeholder="-" class="input sum-inp mono">
+                                        <input type="number" step="any" min="0" max="100" name="courses[{{ $idx }}][uts_score]" value="{{ $c->uts_score }}" placeholder="-" class="input sum-inp mono">
                                     </td>
                                     <td class="sum-td-inp sum-td-inp-wide px-2 py-3 text-center" data-label="UAS">
-                                        <input type="number" step="0.1" min="0" max="100" name="courses[{{ $idx }}][uas_score]" value="{{ $c->uas_score }}" placeholder="-" class="input sum-inp mono">
+                                        <input type="number" step="any" min="0" max="100" name="courses[{{ $idx }}][uas_score]" value="{{ $c->uas_score }}" placeholder="-" class="input sum-inp mono">
                                     </td>
                                     <td class="sum-td-meta num mono px-3 py-3 text-center font-semibold whitespace-nowrap" data-label="Rata-rata">{{ $c->projected_score !== null ? \App\Support\Fmt::num($c->projected_score, 1) : '-' }}</td>
                                     <td class="sum-td-meta sum-td-uasmin num px-3 py-3 text-center text-xs" data-label="Target UAS">

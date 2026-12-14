@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\ReminderMail;
 use App\Models\AcademicCalendar;
 use App\Models\AcademicRecord;
+use App\Models\AiValidation;
 use App\Models\Consent;
 use App\Models\DpaNotification;
 use App\Models\EnrichmentRecord;
@@ -229,10 +230,12 @@ class RiskService
                     (bool) ($semesterFeatures['is_projection'] ?? false)
                 );
 
+            $level = $this->levelWithOverride($ref, (int) $semester, $assessment['level'], $semesterFeatures);
+
             $latest = RiskResult::updateOrCreate(
                 ['student_ref' => $ref, 'semester' => $semester],
                 [
-                    'level' => $assessment['level'],
+                    'level' => $level,
                     'score' => $assessment['score'],
                     'components_count' => $semesterFeatures['components_count'] ?? 4,
                     'data_trust_level' => $semesterFeatures['data_trust_level'] ?? AcademicRecord::TRUST_SYSTEM,
@@ -258,6 +261,39 @@ class RiskService
         }
 
         return $latest;
+    }
+
+    /**
+     * Pertahankan koreksi level dari Validator AI selama data dasar perhitungan tidak berubah.
+     * Bila data berubah, koreksi dianggap kedaluwarsa dan level hasil mesin dipakai lagi.
+     */
+    private function levelWithOverride(string $ref, int $semester, string $level, array $features): string
+    {
+        if (! Schema::hasTable('ai_validations')) {
+            return $level;
+        }
+
+        $existing = RiskResult::where('student_ref', $ref)->where('semester', $semester)->first();
+        if (! $existing) {
+            return $level;
+        }
+
+        $validation = AiValidation::where('risk_result_id', $existing->id)->where('override_applied', true)->first();
+        if (! $validation || ! $validation->expected_level) {
+            return $level;
+        }
+
+        $keys = [...RiskModel::CORE_FEATURES, 'current_semester_points', 'components_count', 'is_projection',
+            'dpa_activity_points', 'dpa_thesis_points', 'enrichment_risk_points'];
+        foreach ($keys as $key) {
+            if (round((float) ($existing->features[$key] ?? 0), 4) !== round((float) ($features[$key] ?? 0), 4)) {
+                $validation->update(['override_applied' => false]);
+
+                return $level;
+            }
+        }
+
+        return $validation->expected_level;
     }
 
     private function recordSnapshot(string $ref, RiskResult $result, array $courseProjections, ?string $phaseOverride = null): void

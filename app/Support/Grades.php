@@ -94,8 +94,10 @@ final class Grades
             return null;
         }
 
-        // Format persentase Excel yang dibaca OpenSpout sebagai desimal 0..1 (mis. 0.85 atau 1.00)
-        if (($num > 0.0 && $num < 1.0) || preg_match('/^1[.,]0+$/', $compact)) {
+        // Format persentase Excel yang dibaca OpenSpout sebagai desimal 0..1 (100% terbaca sebagai 1).
+        // Nilai yang ditulis eksplisit dengan "%" atau "persen" tidak diskalakan.
+        $explicitPercent = stripos($raw, '%') !== false || stripos($raw, 'persen') !== false;
+        if (! $explicitPercent && $num > 0.0 && $num <= 1.0) {
             $num = $num * 100.0;
         }
 

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicRecord;
 use App\Models\AiValidation;
 use App\Models\ModelVersion;
 use App\Models\RiskResult;
 use App\Models\User;
 use App\Services\Pseudonym;
+use App\Services\RiskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -172,5 +174,44 @@ class ValidatorAuditTest extends TestCase
             ->assertOk()
             ->assertSee('Laporan Audit')
             ->assertSee('Aulia Azzahra');
+    }
+
+    public function test_koreksi_validator_bertahan_sampai_data_berubah(): void
+    {
+        config(['risk.engine' => 'rule', 'services.llm.provider' => 'none']);
+        $ref = Pseudonym::ref('2303045099');
+        $record = AcademicRecord::create([
+            'student_ref' => $ref,
+            'semester' => 5,
+            'course_code' => 'IF501',
+            'course_name' => 'Big Data',
+            'credits' => 3,
+            'grade_point' => 4.0,
+            'attendance' => 95,
+            'is_official_khs' => true,
+        ]);
+
+        $service = app(RiskService::class);
+        $result = $service->refresh($ref);
+        $this->assertSame('rendah', $result->level);
+
+        $result->update(['level' => 'sedang']);
+        AiValidation::create([
+            'risk_result_id' => $result->id,
+            'verdict' => AiValidation::VERDICT_KOREKSI,
+            'ai_level' => 'rendah',
+            'ai_score' => $result->score,
+            'rule_level' => 'rendah',
+            'rule_score' => $result->score,
+            'expected_level' => 'sedang',
+            'override_applied' => true,
+            'validated_at' => now(),
+        ]);
+
+        $this->assertSame('sedang', $service->refresh($ref)->level);
+
+        $record->update(['attendance' => 50]);
+        $this->assertNotSame('rendah', $service->refresh($ref)->level);
+        $this->assertFalse(AiValidation::firstOrFail()->override_applied);
     }
 }
