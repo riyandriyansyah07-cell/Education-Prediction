@@ -36,6 +36,7 @@ class AccessLog extends Model
             'catat_bimbingan' => 'Mencatat hasil bimbingan & tindak lanjut',
             'input_dpa' => 'Memperbarui penilaian keaktifan/tugas akhir',
             'input_cepat' => 'Memperbarui nilai UTS/Tugas/UAS semester berjalan',
+            'tanya_chatbot' => 'Bertanya ke asisten akademik (chatbot)',
             default => $this->action,
         };
     }

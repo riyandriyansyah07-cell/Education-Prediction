@@ -145,6 +145,10 @@
         </div>
     </main>
 
+    @if ($user->isStudent())
+        <x-chatbot />
+    @endif
+
     <script>
         (function () {
             var toggle = document.querySelector('[data-nav-toggle]');
