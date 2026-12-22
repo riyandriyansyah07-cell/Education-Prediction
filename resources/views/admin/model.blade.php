@@ -45,7 +45,8 @@
                     <tr>
                         <td><span class="mono font-semibold text-ink">{{ $v->version }}</span><span class="block text-xs text-ink-3">{{ $v->trained_at?->translatedFormat('j M Y') }}</span></td>
                         <td class="text-sm text-ink-2">{{ $v->algorithm }}</td>
-                        <td class="num mono">{{ \App\Support\Fmt::num($v->params['sedang'] ?? 0) }} / {{ \App\Support\Fmt::num($v->params['tinggi'] ?? 0) }}</td>
+                        @php $threshold = \App\Services\ModelService::thresholdsOf($v); @endphp
+                        <td class="num mono">{{ \App\Support\Fmt::num($threshold['sedang']) }} / {{ \App\Support\Fmt::num($threshold['tinggi']) }}</td>
                         <td class="num mono">{{ $v->macro_f1 !== null ? \App\Support\Fmt::num($v->macro_f1, 3) : '-' }}</td>
                         <td class="num mono">{{ $v->recall_high !== null ? \App\Support\Fmt::num($v->recall_high, 3) : '-' }}</td>
                         <td class="num">{{ $v->train_rows }} / {{ $v->test_rows }}</td>

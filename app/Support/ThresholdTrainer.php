@@ -5,8 +5,8 @@ namespace App\Support;
 use InvalidArgumentException;
 
 /**
- * Melatih model aturan: mencari ambang "sedang" dan "tinggi" terbaik pada data latih,
- * lalu menguji pada data uji yang terpisah (30% setelah pengacakan deterministik).
+ * Menguji model aturan dengan ambang resmi 2,5 dan 5,0 pada data uji yang terpisah
+ * (30% setelah pengacakan deterministik).
  * Pembagian yang sama dikirim ke layanan model ML, sehingga kedua model diuji pada data uji yang sama.
  */
 final class ThresholdTrainer
@@ -54,25 +54,9 @@ final class ThresholdTrainer
     /** @return array{params:array{sedang:float,tinggi:float},metrics:array,train_rows:int,test_rows:int} */
     public static function fitOn(array $train, array $test): array
     {
-        $train = self::scored($train);
-        $test = self::scored($test);
-
-        $best = null;
-        for ($s = 1.0; $s <= 4.0; $s += 0.25) {
-            for ($t = $s + 0.5; $t <= 8.0; $t += 0.25) {
-                $m = self::evaluate($train, ['sedang' => $s, 'tinggi' => $t]);
-                $objective = $m['macro_f1'] + 0.5 * $m['recall_high'];
-                if ($best === null || $objective > $best['objective']) {
-                    $best = ['objective' => $objective, 'sedang' => $s, 'tinggi' => $t];
-                }
-            }
-        }
-
-        $params = ['sedang' => $best['sedang'], 'tinggi' => $best['tinggi']];
-
         return [
-            'params' => $params,
-            'metrics' => self::evaluate($test, $params),
+            'params' => RiskModel::DEFAULT_THRESHOLDS,
+            'metrics' => self::evaluate(self::scored($test), RiskModel::DEFAULT_THRESHOLDS),
             'train_rows' => count($train),
             'test_rows' => count($test),
         ];

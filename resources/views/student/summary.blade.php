@@ -8,7 +8,7 @@
         $latest ? 'risiko' : null,
         $dpa ? 'privasi' : null,
     ]));
-    $thresholds = $version?->params ?? \App\Support\RiskModel::DEFAULT_THRESHOLDS;
+    $thresholds = \App\Services\ModelService::thresholdsOf($version);
     $currentCourses = $currentCourses ?? collect();
     $snapshots = $snapshots ?? collect();
     $latestSemester = $latestSemester ?? $results->last()?->semester;
