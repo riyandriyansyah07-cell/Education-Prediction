@@ -24,7 +24,7 @@ final class ChatRuleAnswer
             return "Cara memasukkan data nilai:\n- Buka menu Impor data, lalu pilih berkas KHS resmi (PDF), XLSX, atau CSV.\n- Kalau belum punya berkas, tambahkan mata kuliah langsung di Ringkasan risiko.\n- Setelah tersimpan, risiko dihitung otomatis.";
         }
         if ($has('(cara|bagaimana|gimana).*\bhitung|dihitung|\brumus|\bbobot|\bambang')) {
-            return "Nilai mata kuliah: UAS 40%, UTS 30%, Tugas 20%, Keaktifan/Kehadiran 10%.\n\nSkor risiko 0-10: 75% dari semester berjalan dan 25% dari riwayat, ditambah pemantauan tugas akhir (semester 7+) serta SKS Pengayaan dan PKM (semester 5+).\n- Rendah: di bawah {$data['thresholds']['sedang']}\n- Sedang: mulai {$data['thresholds']['sedang']}\n- Tinggi: mulai {$data['thresholds']['tinggi']}\n\nKehadiran di bawah 75% pada mata kuliah kelas membuat risiko minimal Sedang.";
+            return self::formula($data['thresholds']);
         }
         if ($has('\bskpi|\bpkm|\btoefl|\bbaps|sertifikat|pengayaan')) {
             return self::enrichment($data['progress']);
@@ -57,6 +57,12 @@ final class ChatRuleAnswer
             $asksRisk => self::risk($data),
             default => self::gpa($data),
         };
+    }
+
+    /** @param array{sedang:string,tinggi:string} $thresholds */
+    public static function formula(array $thresholds): string
+    {
+        return "Nilai mata kuliah: UAS 40%, UTS 30%, Tugas 20%, Keaktifan/Kehadiran 10%.\n\nSkor risiko 0-10: 75% dari semester berjalan dan 25% dari riwayat, ditambah pemantauan tugas akhir (semester 7+) serta SKS Pengayaan dan PKM (semester 5+).\n- Rendah: di bawah {$thresholds['sedang']}\n- Sedang: mulai {$thresholds['sedang']}\n- Tinggi: mulai {$thresholds['tinggi']}\n\nKehadiran di bawah 75% pada mata kuliah kelas membuat risiko minimal Sedang.";
     }
 
     /** @return Collection<int,AcademicRecord> */

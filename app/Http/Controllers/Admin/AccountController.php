@@ -206,6 +206,10 @@ class AccountController extends Controller
                 GuidanceNote::where('student_ref', $ref)->delete();
                 StudentSetting::where('student_ref', $ref)->delete();
                 ChatMessage::where('student_ref', $ref)->delete();
+                // Percakapan DPA bisa memuat nama dan nilai mahasiswa ini, jadi ikut dibersihkan
+                if ($user->dpa_id) {
+                    ChatMessage::where('dpa_id', $user->dpa_id)->delete();
+                }
 
                 if (Schema::hasTable('enrichment_records')) {
                     EnrichmentRecord::where('student_ref', $ref)->delete();

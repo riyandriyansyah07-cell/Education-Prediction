@@ -8,7 +8,7 @@ Stack: **Laravel 13**, **PHP 8.4+**, **Tailwind CSS 4 (Vite)**, **MySQL / Postgr
 
 - **4 Peran Terisolasi (`EnsureRole`)**:
   - **Mahasiswa**: impor KHS (PDF resmi UHAMKA, XLSX, CSV), pemantauan skor risiko 0–10, kalkulator **Target UAS** tertinggi yang bisa diraih, riwayat semester + grafik IPS, pelacak **20 SKS MK Pengayaan** (termasuk deteksi otomatis singkatan nama KHS), **4 Syarat Wajib SKPI** beserta unggah bukti sertifikat privat (maks. 2 MB), catatan bimbingan DPA, serta pengingat risiko.
-  - **Asisten Akademik (chatbot, khusus Mahasiswa)**: tombol **Tanya AI** di semua halaman mahasiswa. Menjawab dari data akademik mahasiswa itu sendiri lewat Gemini/DeepSeek, dengan cadangan jawaban berbasis aturan (`ChatRuleAnswer`) saat AI tidak tersedia. NIM, nama, dan nama mata kuliah terdaftar disamarkan (`ChatMasker`) sebelum dikirim. Riwayat hanya bisa dibuka dan dihapus pemiliknya; batas 12 pertanyaan per menit dan 150 per hari.
+  - **Chatbot (Mahasiswa dan DPA)**: tombol **Tanya AI**. Mahasiswa bertanya tentang data akademiknya sendiri; DPA bertanya tentang mahasiswa aktif yang dibimbingnya (prioritas, risiko naik, kehadiran, SKPI, atau satu mahasiswa lewat nama, NIM, maupun halaman yang dibuka). Jawaban disusun Gemini/DeepSeek dengan cadangan berbasis aturan (`ChatRuleAnswer`, `DpaRuleAnswer`) saat AI tidak tersedia. NIM, nama, dan nama mata kuliah terdaftar disamarkan (`ChatMasker`) sebelum dikirim. Isi catatan bimbingan dan chat mahasiswa tidak pernah dibaca chatbot DPA. Riwayat hanya bisa dibuka dan dihapus pemiliknya; batas 12 pertanyaan per menit dan 150 per hari.
   - **DPA (Dosen Pembimbing Akademik)**: akses otomatis khusus mahasiswa bimbingannya (terisolasi 403 dari DPA lain), detail faktor risiko & target UAS, pencatatan + riwayat bimbingan, serta verifikasi bukti SKPI.
   - **Admin Sekretariat**: dasbor ringkasan fakultas (filter Prodi, Angkatan, DPA, Risiko + ekspor CSV), kelola akun & peran, antrean **Tiket Pengajuan Akun (E-Ticket)** dengan tautan atur sandi 24 jam, **Verifikasi SKPI**, unggah data historis anonim, pelatihan/aktivasi model ML, serta audit **Catatan akses**.
   - **Validator AI**: audit kesesuaian penjelasan AI Gemini terhadap perhitungan matematis + panduan koreksi dan ekspor laporan akurasi CSV.
@@ -43,7 +43,7 @@ php artisan serve
 | Autentikasi, E-Ticket & Hak Akses | Masuk, Ajukan E-Ticket, Akun dan peran | `AuthController`, `AccountTicketController`, `EnsureRole`, `Admin\AccountController` |
 | Impor & Validasi KHS | Impor data | `ImportService`, `SheetValidator`, `SheetReader` |
 | Skor Risiko, Target UAS & AI | Ringkasan risiko, Metodologi | `RiskService`, `RiskModel`, `LlmAdvisor`, `ml-service/risk_ml.py` |
-| Asisten Akademik (chatbot) | Tombol Tanya AI | `Student\ChatController`, `AcademicChatbot`, `ChatMasker`, `ChatRuleAnswer`, `LlmAdvisor::chat` |
+| Chatbot Mahasiswa & DPA | Tombol Tanya AI | `ChatController`, `AcademicChatbot`, `DpaChatbot`, `ChatMasker`, `LlmAdvisor::chat` |
 | 20 SKS Pengayaan & 4 Syarat SKPI | Pengayaan & SKPI, Verifikasi SKPI | `EnrichmentCatalog`, `Student\EnrichmentController`, `SkpiDocumentController` |
 | Pendampingan DPA & Privasi | Mahasiswa bimbingan, Riwayat bimbingan, Privasi & pengingat | `Dpa\GuidanceController`, `Student\PrivacyController` |
 | Notifikasi & Audit Akses | Sidebar Notifikasi, Catatan akses, Audit AI | `NotificationPollController`, `AccessLogController`, `Validator\AuditController` |

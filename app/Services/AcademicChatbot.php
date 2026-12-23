@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\AcademicCalendar;
 use App\Models\AcademicRecord;
-use App\Models\ChatMessage;
 use App\Models\EnrichmentRecord;
 use App\Models\RiskResult;
 use App\Models\StudentSetting;
@@ -15,56 +14,23 @@ use App\Support\EnrichmentCatalog;
 use App\Support\Fmt;
 use Illuminate\Support\Collection;
 
-/**
- * Asisten akademik (chatbot) untuk mahasiswa.
- * Menjawab hanya dari data milik mahasiswa yang sedang masuk. Urutan jawaban:
- * 1. Pesan bernada menyakiti diri dijawab dengan pesan dukungan tetap, tanpa dikirim ke LLM.
- * 2. LLM (Gemini/DeepSeek) dengan data yang sudah disamarkan ChatMasker.
- * 3. ChatRuleAnswer bila LLM tidak aktif atau gagal, sehingga chatbot tetap menjawab.
- */
-class AcademicChatbot
+/** Asisten akademik untuk mahasiswa. Menjawab hanya dari data milik mahasiswa yang sedang masuk. */
+class AcademicChatbot extends Chatbot
 {
-    /** Jumlah pesan terakhir yang ikut dikirim sebagai konteks percakapan. */
-    public const HISTORY_LIMIT = 10;
-
-    private const CRISIS_PATTERN = '/bunuh\s*diri|(?:meng)?akhiri\s+hidup|(?:ingin|pengen|pengin|pingin|mau|mending|lebih\s+baik)\s+mati\b|(?:gak|ga|nggak|enggak|tidak|tak)\s+(?:mau|ingin|pengen|kuat|sanggup)\s+(?:lagi\s+)?hidup|(?:capek|cape|lelah)\s+hidup|(?:menyakiti|nyakitin|melukai|lukai)\s+(?:diri|badan)|self[\s\-]?harm|suicid/iu';
-
-    public function __construct(private LlmAdvisor $llm) {}
-
-    /**
-     * @param  Collection<int,ChatMessage>  $history  pesan sebelumnya, urut dari yang terlama
-     * @return array{content:string,source:string}
-     */
-    public function reply(User $user, string $message, Collection $history): array
+    protected function prepare(User $user, string $message, Collection $history, ?int $studentId): array
     {
-        if (preg_match(self::CRISIS_PATTERN, $message)) {
-            return ['content' => $this->supportMessage(), 'source' => ChatMessage::SOURCE_SUPPORT];
-        }
-
         $data = $this->studentData($user);
-        $masker = new ChatMasker($data['records'], $user);
+        $masker = ChatMasker::forStudent($data['records'], $user);
 
-        $answer = $this->llm->chat(
-            $this->systemPrompt($data, $masker),
-            $this->conversation($history, $message, $masker)
-        );
-        if ($answer !== null) {
-            return ['content' => $masker->unmask($answer), 'source' => ChatMessage::SOURCE_AI];
-        }
-
-        $afterCrisis = $history->last()?->source === ChatMessage::SOURCE_SUPPORT;
-
-        return $afterCrisis
-            ? ['content' => $this->supportMessage(), 'source' => ChatMessage::SOURCE_SUPPORT]
-            : ['content' => ChatRuleAnswer::answer($message, $data, $masker), 'source' => ChatMessage::SOURCE_RULE];
+        return [
+            'masker' => $masker,
+            'prompt' => $this->systemPrompt($data, $masker),
+            'fallback' => fn () => ChatRuleAnswer::answer($message, $data, $masker),
+            'student_refs' => [$user->student_ref],
+        ];
     }
 
-    /**
-     * Pertanyaan pembuka yang relevan dengan kondisi data mahasiswa.
-     *
-     * @return list<string>
-     */
-    public function starters(User $user): array
+    public function starters(User $user, ?int $studentId = null): array
     {
         $level = RiskResult::where('student_ref', $user->student_ref)->orderByDesc('semester')->value('level');
 
@@ -90,7 +56,7 @@ class AcademicChatbot
      *   dpa_name:string|null
      * }
      */
-    private function studentData(User $user): array
+    public function studentData(User $user): array
     {
         $ref = $user->student_ref;
         $records = AcademicRecord::where('student_ref', $ref)->orderByDesc('semester')->orderBy('course_code')->get();
@@ -114,29 +80,6 @@ class AcademicChatbot
             'calendar' => AcademicCalendar::current(),
             'dpa_name' => $user->dpa?->name,
         ];
-    }
-
-    /**
-     * Susun riwayat menjadi giliran user/assistant yang berselang-seling dan sudah disamarkan.
-     *
-     * @return list<array{role:string,content:string}>
-     */
-    private function conversation(Collection $history, string $message, ChatMasker $masker): array
-    {
-        $turns = $history->take(-self::HISTORY_LIMIT)
-            ->skipUntil(fn (ChatMessage $m) => $m->role === ChatMessage::ROLE_USER)
-            ->map(fn (ChatMessage $m) => [
-                'role' => $m->role,
-                // Curahan hati tidak diteruskan apa adanya; LLM cukup tahu konteksnya agar tetap berempati
-                'content' => $m->role === ChatMessage::ROLE_USER && preg_match(self::CRISIS_PATTERN, $m->content)
-                    ? '(Mahasiswa menyampaikan pikiran untuk menyakiti diri.)'
-                    : $masker->mask($m->content),
-            ])
-            ->values()
-            ->all();
-        $turns[] = ['role' => ChatMessage::ROLE_USER, 'content' => $masker->mask($message)];
-
-        return $turns;
     }
 
     private function systemPrompt(array $data, ChatMasker $masker): string
@@ -168,8 +111,12 @@ DATA (JSON):
 PROMPT;
     }
 
-    /** @return array<string,mixed> */
-    private function promptContext(array $data, ChatMasker $masker): array
+    /**
+     * Data satu mahasiswa dalam bentuk tersamar untuk prompt LLM.
+     *
+     * @return array<string,mixed>
+     */
+    public function promptContext(array $data, ChatMasker $masker): array
     {
         $latest = $data['latest'];
         $progress = $data['progress'];
@@ -259,7 +206,7 @@ PROMPT;
         return $match !== null && ! $match['is_class_based'];
     }
 
-    private function supportMessage(): string
+    protected function supportMessage(): string
     {
         return "Terima kasih sudah cerita. Yang kamu rasakan pasti berat, dan keselamatanmu jauh lebih penting daripada nilai apa pun.\n\n"
             ."Apakah kamu aman sekarang? Kalau kamu merasa bisa menyakiti diri, tolong jangan sendirian. Hubungi orang yang kamu percaya dan minta ditemani.\n\n"

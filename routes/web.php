@@ -6,6 +6,7 @@ use App\Http\Controllers\NotificationPollController;
 use App\Http\Controllers\SkpiDocumentController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Dpa;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PageController;
@@ -90,12 +91,12 @@ Route::middleware(['auth', 'role'])->group(function () {
             ->name('riwayat.hapus');
         Route::get('/catatan-akses', [AccessLogController::class, 'student'])->name('catatan');
 
-        // Asisten akademik (chatbot). Prefiks throttle dipisah agar kuotanya tidak berbagi dengan rute lain
-        Route::get('/chatbot', [Student\ChatController::class, 'index'])->name('chatbot');
-        Route::post('/chatbot', [Student\ChatController::class, 'store'])
+        // Chatbot. Prefiks throttle dipisah agar kuotanya tidak berbagi dengan rute lain
+        Route::get('/chatbot', [ChatController::class, 'index'])->name('chatbot');
+        Route::post('/chatbot', [ChatController::class, 'store'])
             ->middleware(['throttle:12,1,chatbot-menit', 'throttle:150,1440,chatbot-hari'])
             ->name('chatbot.kirim');
-        Route::delete('/chatbot', [Student\ChatController::class, 'destroy'])->name('chatbot.hapus');
+        Route::delete('/chatbot', [ChatController::class, 'destroy'])->name('chatbot.hapus');
     });
 
     // Bukti Sertifikat SKPI (privat: pemilik, DPA pembimbing, atau Admin; verifikasi oleh DPA/Admin)
@@ -122,6 +123,12 @@ Route::middleware(['auth', 'role'])->group(function () {
         Route::post('/bimbingan/{student}/catatan', [Dpa\GuidanceController::class, 'storeNote'])
             ->whereNumber('student')
             ->name('bimbingan.catatan');
+
+        Route::get('/chatbot', [ChatController::class, 'index'])->name('chatbot');
+        Route::post('/chatbot', [ChatController::class, 'store'])
+            ->middleware(['throttle:12,1,chatbot-menit', 'throttle:150,1440,chatbot-hari'])
+            ->name('chatbot.kirim');
+        Route::delete('/chatbot', [ChatController::class, 'destroy'])->name('chatbot.hapus');
     });
 
     // Validator AI: Human-in-the-Loop Audit & Verifikasi Hasil Perhitungan AI Gemini
