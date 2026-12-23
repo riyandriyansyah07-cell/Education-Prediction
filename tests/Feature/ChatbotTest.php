@@ -166,15 +166,23 @@ class ChatbotTest extends TestCase
         $this->assertSame([$lain->student_ref], ChatMessage::distinct()->pluck('student_ref')->all());
     }
 
-    public function test_hanya_mahasiswa_yang_mendapat_chatbot(): void
+    public function test_chatbot_hanya_untuk_mahasiswa_dan_dpa(): void
     {
         $student = $this->student();
         $this->getJson(route('mhs.chatbot'))->assertUnauthorized();
-        $this->actingAs($student->dpa)->getJson(route('mhs.chatbot'))->assertForbidden();
+        $this->getJson(route('dpa.chatbot'))->assertUnauthorized();
+
+        $this->actingAs($student)->get(route('mhs.ringkasan'))->assertOk()->assertSee(route('mhs.chatbot.kirim'));
+        $this->actingAs($student)->postJson(route('dpa.chatbot.kirim'), ['message' => 'Halo'])->assertForbidden();
+        $this->actingAs($student->dpa)->get(route('dpa.bimbingan'))->assertOk()->assertSee(route('dpa.chatbot.kirim'));
         $this->actingAs($student->dpa)->postJson(route('mhs.chatbot.kirim'), ['message' => 'Halo'])->assertForbidden();
 
-        $this->actingAs($student->dpa)->get(route('dpa.bimbingan'))->assertOk()->assertDontSee('cb-panel');
-        $this->actingAs($student)->get(route('mhs.ringkasan'))->assertOk()->assertSee('cb-panel');
+        foreach ([User::ROLE_ADMIN => 'admin.akun', User::ROLE_VALIDATOR => 'validator.audit'] as $role => $page) {
+            $user = User::create(['name' => $role, 'username' => $role, 'role' => $role, 'password' => 'rahasia123', 'is_active' => true]);
+            $this->actingAs($user)->get(route($page))->assertOk()->assertDontSee('cb-panel');
+            $this->actingAs($user)->postJson(route('mhs.chatbot.kirim'), ['message' => 'Halo'])->assertForbidden();
+            $this->actingAs($user)->postJson(route('dpa.chatbot.kirim'), ['message' => 'Halo'])->assertForbidden();
+        }
     }
 
     public function test_validasi_dan_batas_laju(): void

@@ -1,4 +1,10 @@
-{{-- Asisten akademik (chatbot) khusus mahasiswa. Riwayat dimuat saat panel pertama kali dibuka. --}}
+{{-- Chatbot untuk mahasiswa dan DPA. Riwayat dimuat saat panel pertama kali dibuka. --}}
+@props(['user'])
+@php
+    $isDpa = $user->isDpa();
+    $prefix = $isDpa ? 'dpa' : 'mhs';
+    $openStudent = $isDpa && request()->routeIs('dpa.bimbingan.show') ? request()->route('student') : null;
+@endphp
 <style>
     .cb-launch {
         position: fixed;
@@ -120,13 +126,15 @@
 </button>
 
 <section id="cb-panel" class="cb-panel no-print" role="dialog" aria-labelledby="cb-title" hidden
-         data-url="{{ route('mhs.chatbot') }}" data-send-url="{{ route('mhs.chatbot.kirim') }}" data-token="{{ csrf_token() }}">
+         data-url="{{ route($prefix.'.chatbot') }}" data-send-url="{{ route($prefix.'.chatbot.kirim') }}" data-token="{{ csrf_token() }}"
+         data-student="{{ $openStudent?->id }}"
+         data-greeting="{{ $isDpa ? 'Halo! Tanyakan kondisi mahasiswa bimbingan Anda, atau sebutkan nama maupun NIM untuk melihat satu mahasiswa.' : 'Halo! Tanyakan apa saja soal risiko, nilai, kehadiran, atau syarat SKPI kamu.' }}">
     <header class="cb-head">
         <div style="flex:1;min-width:0;">
-            <h2 id="cb-title" class="cb-title">Asisten Akademik</h2>
-            <p class="cb-sub">Menjawab dari data akademikmu</p>
+            <h2 id="cb-title" class="cb-title">{{ $isDpa ? 'Asisten Bimbingan' : 'Asisten Akademik' }}</h2>
+            <p class="cb-sub">{{ $isDpa ? 'Menjawab dari data mahasiswa bimbingan Anda' : 'Menjawab dari data akademikmu' }}</p>
         </div>
-        <form method="POST" action="{{ route('mhs.chatbot.hapus') }}" data-cb-clear hidden
+        <form method="POST" action="{{ route($prefix.'.chatbot.hapus') }}" data-cb-clear hidden
               data-confirm="Hapus seluruh riwayat percakapan dengan asisten? Tindakan ini tidak bisa dibatalkan.">
             @csrf
             @method('DELETE')
@@ -139,10 +147,12 @@
 
     <form class="cb-form" data-cb-form>
         <div class="cb-row">
-            <textarea class="input" data-cb-input rows="1" maxlength="1000" placeholder="Tulis pertanyaanmu" aria-label="Pertanyaan untuk asisten"></textarea>
+            <textarea class="input" data-cb-input rows="1" maxlength="1000" placeholder="Tulis pertanyaan" aria-label="Pertanyaan untuk asisten"></textarea>
             <button type="submit" class="btn btn-primary cb-send" data-cb-send aria-label="Kirim pertanyaan" disabled><x-icon name="paper-plane-right" /></button>
         </div>
-        <p class="cb-hint">Jawaban bisa keliru, cek lagi di Ringkasan risiko. NIM, nama, dan nama mata kuliahmu disamarkan sebelum dikirim ke AI.</p>
+        <p class="cb-hint">{{ $isDpa
+            ? 'Jawaban bisa keliru, cek lagi di halaman mahasiswa. NIM, nama mahasiswa bimbingan, dan nama mata kuliah disamarkan sebelum dikirim ke AI.'
+            : 'Jawaban bisa keliru, cek lagi di Ringkasan risiko. NIM, nama, dan nama mata kuliahmu disamarkan sebelum dikirim ke AI.' }}</p>
     </form>
 </section>
 
@@ -173,12 +183,12 @@
 
             return fetch(url, options).then(function (res) {
                 if (res.ok) return res.json();
-                if (res.status === 401 || res.status === 419) throw new Error('Sesimu berakhir. Muat ulang halaman lalu masuk lagi.');
-                if (res.status === 429) throw new Error('Pertanyaanmu terlalu sering. Tunggu sebentar, lalu coba lagi.');
+                if (res.status === 401 || res.status === 419) throw new Error('Sesi berakhir. Muat ulang halaman lalu masuk lagi.');
+                if (res.status === 429) throw new Error('Terlalu banyak pertanyaan. Tunggu sebentar, lalu coba lagi.');
                 if (res.status === 422) return res.json().then(function (body) { throw new Error(body.message); });
                 throw new Error('Asisten sedang bermasalah. Coba lagi beberapa saat.');
             }, function () {
-                throw new Error('Koneksi terputus. Periksa internetmu, lalu coba lagi.');
+                throw new Error('Koneksi terputus. Periksa internet, lalu coba lagi.');
             });
         }
 
@@ -207,7 +217,7 @@
         }
 
         function renderStarters(items) {
-            bubble('assistant', 'Halo! Tanyakan apa saja soal risiko, nilai, kehadiran, atau syarat SKPI kamu.');
+            bubble('assistant', panel.dataset.greeting);
             var box = document.createElement('div');
             box.className = 'cb-starters';
             box.dataset.cbStarters = '';
@@ -223,7 +233,7 @@
 
         function load() {
             log.textContent = '';
-            request(panel.dataset.url).then(function (data) {
+            request(panel.dataset.url + (panel.dataset.student ? '?mahasiswa=' + panel.dataset.student : '')).then(function (data) {
                 loaded = true;
                 log.textContent = '';
                 if (data.messages.length) data.messages.forEach(render);
@@ -256,7 +266,7 @@
             log.appendChild(typing);
             scrollDown();
 
-            request(panel.dataset.sendUrl, { method: 'POST', body: JSON.stringify({ message: text }) }).then(function (data) {
+            request(panel.dataset.sendUrl, { method: 'POST', body: JSON.stringify({ message: text, student_id: panel.dataset.student || null }) }).then(function (data) {
                 typing.remove();
                 render(data.reply);
             }).catch(function (err) {

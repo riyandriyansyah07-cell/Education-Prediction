@@ -145,8 +145,8 @@
         </div>
     </main>
 
-    @if ($user->isStudent())
-        <x-chatbot />
+    @if ($user->isStudent() || $user->isDpa())
+        <x-chatbot :user="$user" />
     @endif
 
     <script>
