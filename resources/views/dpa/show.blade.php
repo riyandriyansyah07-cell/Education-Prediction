@@ -25,7 +25,7 @@
 @if (! $latest)
     <p class="mt-10 max-w-xl text-ink-2">Mahasiswa ini belum mengimpor data, jadi belum ada hasil risiko.</p>
 @else
-    @php $version = $latest->modelVersion; $thresholds = $version?->params ?? \App\Support\RiskModel::DEFAULT_THRESHOLDS; @endphp
+    @php $version = $latest->modelVersion; $thresholds = \App\Services\ModelService::thresholdsOf($version); @endphp
 
     {{-- Baris Atas: Ringkasan Risiko (kiri) + Per Semester & Pemantauan Cepat (kanan) --}}
     <div class="mt-8 grid gap-8 lg:grid-cols-12" style="align-items:start;">

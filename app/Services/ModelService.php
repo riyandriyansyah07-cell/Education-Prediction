@@ -55,10 +55,20 @@ class ModelService
             ->first(fn (ModelVersion $v) => ! $this->isMl($v));
     }
 
-    /** @return array{sedang:float,tinggi:float} */
+    /**
+     * Ambang yang dipakai untuk memberi label risiko.
+     * Model aturan dan Gemini selalu memakai ambang resmi 2,5 dan 5,0 (sama dengan halaman metodologi),
+     * termasuk versi aturan lama yang sempat dikalibrasi. Hanya model ML yang memakai ambang hasil latihnya,
+     * karena skala skornya berbeda.
+     *
+     * @return array{sedang:float,tinggi:float}
+     */
     public static function thresholdsOf(?ModelVersion $version): array
     {
         $p = $version?->params;
+        if (($p['engine'] ?? 'rule') !== 'ml') {
+            return RiskModel::DEFAULT_THRESHOLDS;
+        }
 
         return [
             'sedang' => (float) ($p['sedang'] ?? RiskModel::DEFAULT_THRESHOLDS['sedang']),
@@ -105,7 +115,7 @@ class ModelService
 
         if ($ml === null) {
             $version = 'aturan-v'.$name;
-            $algorithm = 'Aturan berbobot (10 variabel inti), ambang dikalibrasi';
+            $algorithm = 'Aturan berbobot (10 variabel inti), ambang tetap';
             $params = $rule['params'] + ['engine' => 'rule'];
             $metrics = $rule['metrics'] + [
                 'dataset' => $dataset->name,

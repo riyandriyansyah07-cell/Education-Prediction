@@ -89,6 +89,13 @@ Route::middleware(['auth', 'role'])->group(function () {
             ->whereNumber('semester')
             ->name('riwayat.hapus');
         Route::get('/catatan-akses', [AccessLogController::class, 'student'])->name('catatan');
+
+        // Asisten akademik (chatbot). Prefiks throttle dipisah agar kuotanya tidak berbagi dengan rute lain
+        Route::get('/chatbot', [Student\ChatController::class, 'index'])->name('chatbot');
+        Route::post('/chatbot', [Student\ChatController::class, 'store'])
+            ->middleware(['throttle:12,1,chatbot-menit', 'throttle:150,1440,chatbot-hari'])
+            ->name('chatbot.kirim');
+        Route::delete('/chatbot', [Student\ChatController::class, 'destroy'])->name('chatbot.hapus');
     });
 
     // Bukti Sertifikat SKPI (privat: pemilik, DPA pembimbing, atau Admin; verifikasi oleh DPA/Admin)

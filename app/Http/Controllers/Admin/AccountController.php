@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicRecord;
 use App\Models\AccountTicket;
+use App\Models\ChatMessage;
 use App\Models\Consent;
 use App\Models\DpaNotification;
 use App\Models\EnrichmentRecord;
@@ -204,6 +205,7 @@ class AccountController extends Controller
                 Consent::where('student_ref', $ref)->delete();
                 GuidanceNote::where('student_ref', $ref)->delete();
                 StudentSetting::where('student_ref', $ref)->delete();
+                ChatMessage::where('student_ref', $ref)->delete();
 
                 if (Schema::hasTable('enrichment_records')) {
                     EnrichmentRecord::where('student_ref', $ref)->delete();

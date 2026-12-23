@@ -15,6 +15,7 @@ use Throwable;
  *    kalimat penyemangat adaptif, faktor penyebab beserta poin kontribusinya, dan saran tindak lanjut)
  *    menggunakan Structured JSON Output dengan temperature 0.0 serta guardrail aturan akademik UHAMKA.
  * 2. advise(): Menyusun saran tindak lanjut saja apabila perhitungan skor dilakukan oleh ml-service/aturan.
+ * 3. chat(): Percakapan multi-giliran untuk asisten akademik (dipanggil lewat AcademicChatbot).
  *
  * Keamanan & Privasi: Tidak pernah mengirim NIM, nama mahasiswa, maupun nama mata kuliah ke API eksternal.
  */
@@ -167,6 +168,42 @@ class LlmAdvisor
         }
 
         return $fallback;
+    }
+
+    /**
+     * Percakapan multi-giliran untuk asisten akademik (chatbot).
+     * Pemanggil wajib menyamarkan data pribadi lebih dulu (lihat App\Support\ChatMasker).
+     *
+     * @param  list<array{role:string,content:string}>  $turns  giliran user/assistant, diakhiri pesan user
+     * @return string|null null bila LLM tidak dikonfigurasi atau gagal
+     */
+    public function chat(string $system, array $turns): ?string
+    {
+        $provider = strtolower(trim((string) config('services.llm.provider', '')));
+        $apiKey = trim((string) config('services.llm.api_key', ''));
+        $timeout = max(3, min(25, (int) config('services.llm.timeout', 25)));
+        $model = trim((string) config('services.llm.model', 'gemini-3.1-flash-lite')) ?: 'gemini-3.1-flash-lite';
+
+        if (! in_array($provider, ['gemini', 'deepseek'], true) || $apiKey === '') {
+            return null;
+        }
+
+        try {
+            $text = $provider === 'gemini'
+                ? $this->callGeminiChat($apiKey, $model, $system, $turns, $timeout)
+                : $this->callDeepSeekChat($apiKey, $model, $system, $turns, $timeout);
+            // Jawaban tampil sebagai teks polos, jadi sisa markdown dibuang
+            $text = trim((string) preg_replace(['/\*\*|__/', '/^#{1,6}\s*/m', '/^\*\s+/m'], ['', '', '- '], $text));
+
+            self::recordHealth($text !== '', $model, 'Jawaban chatbot kosong.');
+
+            return $text !== '' ? $text : null;
+        } catch (Throwable $e) {
+            self::recordHealth(false, $model, $e->getMessage());
+            Log::warning("LlmAdvisor::chat ({$provider}) gagal, beralih ke jawaban aturan: ".$e->getMessage());
+
+            return null;
+        }
     }
 
     /** Kalimat penyemangat cadangan yang adaptif sesuai tingkat risiko dan fase semester. */
@@ -534,6 +571,43 @@ PROMPT;
             ->throw();
 
         return $this->parseLines((string) data_get($response->json(), 'choices.0.message.content', ''));
+    }
+
+    private function callGeminiChat(string $apiKey, string $model, string $system, array $turns, int $timeout): string
+    {
+        // Kunci API dikirim lewat header agar tidak ikut tercatat di log saat koneksi gagal
+        $response = Http::timeout($timeout)
+            ->acceptJson()
+            ->withHeaders(['x-goog-api-key' => $apiKey])
+            ->post('https://generativelanguage.googleapis.com/v1beta/models/'.urlencode($model).':generateContent', [
+                'systemInstruction' => ['parts' => [['text' => $system]]],
+                'contents' => array_map(fn (array $t) => [
+                    'role' => $t['role'] === 'assistant' ? 'model' : 'user',
+                    'parts' => [['text' => $t['content']]],
+                ], $turns),
+                'generationConfig' => ['temperature' => 0.3, 'maxOutputTokens' => 1000],
+            ])
+            ->throw();
+
+        return implode('', array_column((array) data_get($response->json(), 'candidates.0.content.parts', []), 'text'));
+    }
+
+    private function callDeepSeekChat(string $apiKey, string $model, string $system, array $turns, int $timeout): string
+    {
+        $baseUrl = rtrim((string) config('services.llm.base_url', 'https://api.deepseek.com'), '/');
+
+        $response = Http::timeout($timeout)
+            ->withToken($apiKey)
+            ->acceptJson()
+            ->post($baseUrl.'/v1/chat/completions', [
+                'model' => $model,
+                'messages' => [['role' => 'system', 'content' => $system], ...$turns],
+                'temperature' => 0.3,
+                'max_tokens' => 1000,
+            ])
+            ->throw();
+
+        return (string) data_get($response->json(), 'choices.0.message.content', '');
     }
 
     /** @return list<string> */
