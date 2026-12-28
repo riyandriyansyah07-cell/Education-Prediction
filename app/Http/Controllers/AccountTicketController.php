@@ -431,23 +431,7 @@ class AccountTicketController extends Controller
         ]);
 
         DB::transaction(function () use ($ticket, $data, $request) {
-            if (str_starts_with((string) $ticket->ticket_code, 'REG-')) {
-                $pendingUser = User::where('username', $ticket->username)
-                    ->where('is_active', false)
-                    ->first();
-
-                if ($pendingUser) {
-                    $hasRecords = $pendingUser->student_ref
-                        && AcademicRecord::where('student_ref', $pendingUser->student_ref)->exists();
-
-                    if (! $hasRecords) {
-                        if ($pendingUser->student_ref) {
-                            StudentSetting::where('student_ref', $pendingUser->student_ref)->delete();
-                        }
-                        $pendingUser->delete();
-                    }
-                }
-            }
+            $this->deletePendingRegistration($ticket);
 
             $ticket->update([
                 'status' => AccountTicket::STATUS_REJECTED,
@@ -471,13 +455,43 @@ class AccountTicketController extends Controller
         return redirect()->route('admin.tiket')->with('status', "Tiket {$ticket->ticket_code} ditolak.{$mailNote}");
     }
 
-    /** Hapus satu riwayat tiket dari panel Admin Sekretariat. */
+    /** Hapus satu tiket. Tiket pendaftaran yang masih menunggu ikut menghapus akun nonaktifnya agar NIM bisa didaftarkan ulang. */
     public function destroy(AccountTicket $ticket): RedirectResponse
     {
         $code = $ticket->ticket_code;
-        $ticket->delete();
+        $accountDeleted = DB::transaction(function () use ($ticket) {
+            $deleted = $ticket->status === AccountTicket::STATUS_PENDING && $this->deletePendingRegistration($ticket);
+            $ticket->delete();
 
-        return back()->with('status', "Riwayat tiket {$code} berhasil dihapus.");
+            return $deleted;
+        });
+
+        return back()->with('status', $accountDeleted
+            ? "Tiket {$code} dan akun pendaftaran yang belum aktif berhasil dihapus."
+            : "Riwayat tiket {$code} berhasil dihapus.");
+    }
+
+    /** Hapus akun nonaktif hasil pendaftaran mandiri (tiket REG-) selama belum punya data akademik. */
+    private function deletePendingRegistration(AccountTicket $ticket): bool
+    {
+        if (! str_starts_with((string) $ticket->ticket_code, 'REG-')) {
+            return false;
+        }
+
+        $pendingUser = User::where('username', $ticket->username)
+            ->where('is_active', false)
+            ->first();
+
+        if (! $pendingUser
+            || ($pendingUser->student_ref && AcademicRecord::where('student_ref', $pendingUser->student_ref)->exists())) {
+            return false;
+        }
+
+        if ($pendingUser->student_ref) {
+            StudentSetting::where('student_ref', $pendingUser->student_ref)->delete();
+        }
+
+        return (bool) $pendingUser->delete();
     }
 
     /** Hapus seluruh riwayat tiket yang sudah disetujui atau ditolak. */

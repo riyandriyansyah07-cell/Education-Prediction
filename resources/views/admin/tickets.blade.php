@@ -68,7 +68,7 @@
                             <p class="mt-2 border border-line bg-bg text-xs text-ink-2" style="border-radius:8px;padding:0.55rem 0.85rem;">{{ $t->notes }}</p>
                         @endif
                     </div>
-                    <form method="POST" action="{{ route('admin.tiket.hapus', $t) }}" style="flex-shrink:0;" data-confirm="Hapus tiket {{ $t->ticket_code }}?">
+                    <form method="POST" action="{{ route('admin.tiket.hapus', $t) }}" style="flex-shrink:0;" data-confirm="Hapus tiket {{ $t->ticket_code }}?{{ $t->status === 'menunggu' && str_starts_with((string) $t->ticket_code, 'REG-') ? ' Akun pendaftaran yang belum aktif ikut dihapus.' : '' }}">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger btn-sm">Hapus</button>

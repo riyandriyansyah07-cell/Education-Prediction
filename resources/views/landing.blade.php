@@ -352,7 +352,7 @@
                         </div>
 
                         <p class="text-xs text-ink-3" style="margin-top:1rem;">
-                            Cakupan 5 prodi FTII: Teknik Informatika &middot; STI &middot; Teknik Elektro &middot; Teknik Mesin &middot; Teknik Industri
+                            Cakupan 5 prodi FTII: Teknik Informatika &middot; STI &middot; Teknik Elektro &middot; Teknik Mesin &middot; Teknologi Rekayasa Mekatronika
                         </p>
                     </div>
 

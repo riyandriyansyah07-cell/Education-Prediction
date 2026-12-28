@@ -563,7 +563,7 @@ final class EnrichmentCatalog
 
         $skpiItems = [
             [
-                'key' => 'kompetensi_it',
+                'key' => 'it',
                 'title' => 'Sertifikat Kompetensi IT',
                 'done' => $itDone,
                 'tone' => $itDone ? 'ok' : ($itStatus === StudentSetting::SKPI_PROSES ? 'warn' : 'neutral'),

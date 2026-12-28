@@ -220,10 +220,10 @@
     <div class="rg-right-wrap">
         <div class="rg-right">
             <div class="rg-right-inner">
-                <p class="text-xs font-semibold text-accent">Akses Instan Mahasiswa FTII UHAMKA</p>
-                <h2 class="mt-2 text-3xl font-semibold tracking-tight text-ink" style="line-height:1.18;">Langsung pantau risiko semestermu dalam 1 menit.</h2>
+                <p class="text-xs font-semibold text-accent">Pendaftaran Mahasiswa FTII UHAMKA</p>
+                <h2 class="mt-2 text-3xl font-semibold tracking-tight text-ink" style="line-height:1.18;">Pantau risiko semestermu sejak awal.</h2>
                 <p class="mt-3 text-sm text-ink-2" style="line-height:1.6;">
-                    Tidak perlu menunggu persetujuan manual. Setelah daftar, kamu bisa langsung memasukkan nilai mata kuliah atau mengimpor KHS/KRS, menghitung target UAS minimal, dan memantau progres 20 SKS Pengayaan serta 4 syarat SKPI.
+                    Akunmu aktif setelah disetujui Admin Sekretariat, dan pemberitahuannya dikirim ke emailmu. Setelah itu kamu bisa memasukkan nilai mata kuliah atau mengimpor KHS/KRS, menghitung target UAS minimal, dan memantau progres 20 SKS Pengayaan serta 4 syarat SKPI.
                 </p>
 
                 <div style="margin-top:1.75rem;display:flex;flex-direction:column;gap:0.9rem;">

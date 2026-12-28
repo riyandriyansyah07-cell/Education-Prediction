@@ -83,6 +83,60 @@ class SelfRegistrationTest extends TestCase
         $this->assertFalse((bool) $user->is_active);
     }
 
+    public function test_hapus_tiket_pendaftaran_menunggu_ikut_menghapus_akun_nonaktif(): void
+    {
+        Mail::fake();
+
+        $admin = User::create([
+            'name' => 'Admin FTII',
+            'username' => 'admin_hapus',
+            'password' => 'admin1234',
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+        $form = [
+            'name' => 'Siti Aminah',
+            'username' => '2303045097',
+            'program_studi' => 'Teknik Informatika',
+            'email' => 'siti.aminah@uhamka.ac.id',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ];
+
+        $this->post(route('register.store'), $form)->assertRedirect(route('login'));
+        $user = User::where('username', '2303045097')->firstOrFail();
+        $ticket = AccountTicket::where('username', '2303045097')->firstOrFail();
+
+        $this->actingAs($admin)->delete(route('admin.tiket.hapus', $ticket))->assertRedirect();
+
+        $this->assertModelMissing($ticket);
+        $this->assertModelMissing($user);
+        $this->assertFalse(StudentSetting::where('student_ref', $user->student_ref)->exists());
+
+        // NIM dan email yang sama bisa dipakai mendaftar ulang
+        $this->post(route('logout'));
+        $this->post(route('register.store'), $form)->assertRedirect(route('login'))->assertSessionHasNoErrors();
+
+        // Setelah disetujui, menghapus riwayat tiket tidak menyentuh akun yang sudah aktif
+        $ticket = AccountTicket::where('username', '2303045097')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.tiket.setujui', $ticket))->assertRedirect();
+        $this->actingAs($admin)->delete(route('admin.tiket.hapus', $ticket))->assertRedirect();
+
+        $this->assertModelMissing($ticket);
+        $this->assertTrue((bool) User::where('username', '2303045097')->firstOrFail()->is_active);
+    }
+
+    public function test_halaman_publik_menyebut_persetujuan_admin_dan_prodi_yang_sama_dengan_formulir(): void
+    {
+        $this->get(route('login'))->assertOk()->assertDontSee('tanpa menunggu');
+        $this->get(route('register'))->assertOk()
+            ->assertDontSee('Tidak perlu menunggu persetujuan')
+            ->assertSee('Teknologi Rekayasa Mekatronika');
+        $this->get('/')->assertOk()
+            ->assertDontSee('Teknik Industri')
+            ->assertSee('Teknologi Rekayasa Mekatronika');
+    }
+
     public function test_daftar_mandiri_menolak_nim_dan_email_duplikat(): void
     {
         Mail::fake();
