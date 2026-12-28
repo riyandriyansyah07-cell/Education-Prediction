@@ -329,8 +329,10 @@
 
 @if ($visibleTotal === 0)
     <section class="mt-8 rounded-xl border border-dashed border-line-strong bg-surface p-8 text-center">
-        <h2 class="text-xl font-medium">Belum ada mahasiswa bimbingan</h2>
-        <p class="mt-2 text-sm text-ink-2">Daftar otomatis terisi setelah Sekretariat FTII menetapkan mahasiswa bimbingan untuk Anda.</p>
+        <h2 class="text-xl font-medium">{{ $totalAll > 0 ? 'Belum ada mahasiswa yang memberi izin' : 'Belum ada mahasiswa bimbingan' }}</h2>
+        <p class="mt-2 text-sm text-ink-2">{{ $totalAll > 0
+            ? $totalAll.' mahasiswa bimbingan Anda belum mengaktifkan izin. Datanya muncul di sini setelah mereka menekan Berikan izin di menu Privasi.'
+            : 'Daftar terisi setelah Sekretariat FTII menetapkan mahasiswa bimbingan dan mahasiswanya memberi izin.' }}</p>
     </section>
 @else
     {{-- 4 Kartu Ringkasan DPA --}}
@@ -340,7 +342,7 @@
             <p class="num mono mt-2 text-3xl font-semibold leading-none text-ink">
                 {{ $visibleTotal }} <span class="text-sm font-normal text-ink-3">/ {{ $totalAll }}</span>
             </p>
-            <p class="mt-2.5 text-xs text-ink-2">Seluruh mahasiswa bimbingan Anda</p>
+            <p class="mt-2.5 text-xs text-ink-2">{{ ($pending ?? 0) > 0 ? $pending.' belum memberi izin' : 'Semua sudah memberi izin' }}</p>
         </div>
 
         <div class="dpa-kpi">

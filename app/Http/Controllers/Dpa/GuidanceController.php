@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Dpa;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicRecord;
-use App\Models\Consent;
 use App\Models\DpaNotification;
 use App\Models\EnrichmentRecord;
 use App\Models\GuidanceNote;
@@ -31,14 +30,16 @@ class GuidanceController extends Controller
     public function index(Request $request): View
     {
         $dpa = $request->user();
-        $students = User::where('dpa_id', $dpa->id)
+        $assignedCount = User::where('dpa_id', $dpa->id)
             ->where('role', User::ROLE_STUDENT)
+            ->where('is_active', true)
+            ->count();
+
+        // Hanya mahasiswa yang memberi izin yang datanya dimuat; sisanya cukup dihitung jumlahnya
+        $visible = User::consentedTo($dpa)
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
-
-        // Akses DPA resmi aktif otomatis untuk seluruh mahasiswa bimbingan yang ditetapkan
-        $visible = $students->values();
         $visibleRefs = $visible->pluck('student_ref')->all();
 
         $allResults = $visibleRefs !== []
@@ -162,7 +163,7 @@ class GuidanceController extends Controller
 
         $rows = $rows->sortBy(fn ($r) => self::ORDER[$r['level']].'|'.$r['student']->name)->values();
 
-        AccessLogger::record($dpa, null, 'daftar_bimbingan');
+        AccessLogger::recordMany($dpa, $visibleRefs, 'daftar_bimbingan');
 
         $notifications = $highRiskRefs !== []
             ? DpaNotification::where('dpa_id', $dpa->id)
@@ -190,8 +191,8 @@ class GuidanceController extends Controller
             'topFactors' => $topFactors,
             'filter' => $filter,
             'statusFilter' => $statusFilter,
-            'total' => $students->count(),
-            'pending' => $students->count() - $visible->count(),
+            'total' => $assignedCount,
+            'pending' => $assignedCount - $visible->count(),
             'notifications' => $notifications,
             'unreadNotifIds' => $unreadNotifIds,
         ]);
@@ -364,11 +365,9 @@ class GuidanceController extends Controller
 
         $search = trim((string) $request->query('q', ''));
 
-        $advisees = User::where('dpa_id', $dpa->id)
-            ->where('role', User::ROLE_STUDENT)
-            ->get()
-            ->keyBy('student_ref');
+        $advisees = User::consentedTo($dpa)->get()->keyBy('student_ref');
         $adviseeRefs = $advisees->keys()->filter()->all();
+        $hiddenRefs = $this->refsWithoutConsent($dpa);
 
         $query = GuidanceNote::query()
             ->where(function ($q) use ($dpa, $adviseeRefs) {
@@ -376,7 +375,8 @@ class GuidanceController extends Controller
                 if ($adviseeRefs !== []) {
                     $q->orWhereIn('student_ref', $adviseeRefs);
                 }
-            });
+            })
+            ->whereNotIn('student_ref', $hiddenRefs);
 
         if ($periodFilter === 'hari') {
             $query->where('guidance_date', '>=', now()->startOfDay());
@@ -436,12 +436,10 @@ class GuidanceController extends Controller
     {
         $dpa = $request->user();
         $isOwner = (int) $note->dpa_id === (int) $dpa->id;
-        $isAdviseeNote = User::where('dpa_id', $dpa->id)
-            ->where('role', User::ROLE_STUDENT)
-            ->where('student_ref', $note->student_ref)
-            ->exists();
+        $isAdviseeNote = User::consentedTo($dpa)->where('student_ref', $note->student_ref)->exists();
 
         abort_unless($isOwner || $isAdviseeNote, 403);
+        abort_if(in_array($note->student_ref, $this->refsWithoutConsent($dpa), true), 403);
 
         $topic = $note->topic;
         $note->delete();
@@ -452,10 +450,25 @@ class GuidanceController extends Controller
     private function authorizeStudent(User $dpa, User $student): void
     {
         abort_unless(
-            $student->role === User::ROLE_STUDENT && $student->dpa_id === $dpa->id,
-            403
+            User::consentedTo($dpa)->whereKey($student->id)->exists(),
+            403,
+            'Mahasiswa ini bukan bimbingan Anda atau belum memberi izin akses.'
         );
+    }
 
-
+    /**
+     * Mahasiswa yang akunnya masih ada tetapi tidak (lagi) memberi izin kepada DPA ini.
+     * Catatan milik akun yang sudah dihapus tidak termasuk, jadi DPA tetap bisa membersihkannya.
+     *
+     * @return list<string>
+     */
+    private function refsWithoutConsent(User $dpa): array
+    {
+        return User::where('role', User::ROLE_STUDENT)
+            ->whereNotNull('student_ref')
+            ->whereIn('student_ref', GuidanceNote::where('dpa_id', $dpa->id)->select('student_ref'))
+            ->whereNotIn('student_ref', User::consentedTo($dpa)->select('student_ref'))
+            ->pluck('student_ref')
+            ->all();
     }
 }

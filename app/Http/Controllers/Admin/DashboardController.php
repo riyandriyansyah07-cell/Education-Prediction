@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountTicket;
+use App\Models\Consent;
 use App\Models\EnrichmentRecord;
 use App\Models\ModelVersion;
 use App\Models\RiskResult;
 use App\Models\StudentSetting;
 use App\Models\User;
+use App\Services\AccessLogger;
 use App\Services\LlmAdvisor;
 use App\Support\EnrichmentCatalog;
 use Illuminate\Contracts\View\View;
@@ -57,6 +59,8 @@ class DashboardController extends Controller
     {
         $data = $this->buildDataset($request);
 
+        AccessLogger::recordMany($request->user(), $data['paginatedStudents']->map(fn (array $row) => $row['student']->student_ref), 'dasbor_admin');
+
         if ($request->query('format') === 'json') {
             $paginated = $data['paginatedStudents'];
 
@@ -89,6 +93,7 @@ class DashboardController extends Controller
         $data = $this->buildDataset($request);
         $format = strtolower((string) $request->query('format', 'csv'));
         $selectedCols = $this->resolveSelectedColumns($request);
+        AccessLogger::recordMany($request->user(), $data['filteredStudents']->map(fn (array $row) => $row['student']->student_ref), 'ekspor_admin');
 
         if ($format === 'print') {
             return view('admin.dashboard-print', $data + [
@@ -303,12 +308,19 @@ class DashboardController extends Controller
                 ->all();
         }
 
+        // Izin berlaku per pasangan mahasiswa dan DPA, jadi ganti DPA berarti izin baru
+        $consentPairs = Consent::where('granted', true)
+            ->get(['student_ref', 'dpa_id'])
+            ->mapWithKeys(fn (Consent $c) => [$c->student_ref.'|'.$c->dpa_id => true])
+            ->all();
+
         // Susun baris lengkap per mahasiswa
         $allStudentRows = $students->map(function (User $student) use (
             $latestRisks,
             $followUpByRef,
             $ticketProdiByUsername,
-            $enrichmentSksByRef
+            $enrichmentSksByRef,
+            $consentPairs
         ) {
             $ref = (string) $student->student_ref;
             /** @var RiskResult|null $res */
@@ -336,7 +348,7 @@ class DashboardController extends Controller
                 'top_factor' => $factors !== [] ? ($factors[0]['label'] ?? null) : null,
                 'program_studi' => $prodi,
                 'angkatan' => $angkatan,
-                'consent_granted' => $student->dpa_id !== null,
+                'consent_granted' => $student->dpa_id !== null && isset($consentPairs[$ref.'|'.$student->dpa_id]),
                 'follow_up_status' => $ref !== '' ? ($followUpByRef[$ref] ?? StudentSetting::STATUS_BELUM) : StudentSetting::STATUS_BELUM,
                 'enrichment_converted_sks' => $ref !== '' ? (int) ($enrichmentSksByRef[$ref] ?? 0) : 0,
             ];

@@ -20,4 +20,12 @@ class OnboardingController extends Controller
 
         return back();
     }
+
+    /** Tampilkan lagi panduan singkat yang sudah ditutup. */
+    public function reopen(Request $request): RedirectResponse
+    {
+        $request->user()->forceFill(['onboarding_seen_at' => null])->save();
+
+        return back();
+    }
 }

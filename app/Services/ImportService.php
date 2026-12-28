@@ -89,7 +89,7 @@ class ImportService
 
         $parser = new Parser;
         $pdf = $parser->parseFile($filePath);
-        $text = $pdf->getText();
+        $text = SheetReader::plainSpaces($pdf->getText());
 
         $lines = explode("\n", $text);
 

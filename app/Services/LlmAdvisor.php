@@ -23,6 +23,9 @@ class LlmAdvisor
 {
     public const HEALTH_CACHE_KEY = 'llm:health';
 
+    /** Jumlah mata kuliah terbanyak yang diringkas untuk AI. */
+    private const MAX_COURSES = 12;
+
     /** @return array{status:string,model:string,consecutive_failures:int,last_success_at:?string,last_error_at:?string,last_error:?string} */
     public static function healthStatus(): array
     {
@@ -117,7 +120,7 @@ class LlmAdvisor
 
             self::recordHealth(true, $model);
 
-            return $this->validateAndApplyGuardrails($rawJson, $features);
+            return $this->restoreCourseNames($this->validateAndApplyGuardrails($rawJson, $features), $courseProjections);
         } catch (Throwable $e) {
             self::recordHealth(false, $model, $e->getMessage());
             Log::warning("LlmAdvisor::assessRisk ({$provider}) gagal, beralih ke cadangan RiskModel: ".$e->getMessage());
@@ -226,6 +229,7 @@ class LlmAdvisor
 
     private function buildAssessmentPrompt(array $f, array $courseProjections): string
     {
+        $courses = array_slice(array_values($courseProjections), 0, self::MAX_COURSES);
         $payload = [
             'variabel_inti' => [
                 'kehadiran_rata_rata_persen' => (float) ($f['attendance'] ?? 85),
@@ -244,13 +248,14 @@ class LlmAdvisor
                 'komponen_terisi_dari_4' => (int) ($f['components_count'] ?? 4),
                 'poin_dpa_keaktifan' => $f['dpa_activity_points'] ?? null,
                 'poin_dpa_tugas_akhir' => $f['dpa_thesis_points'] ?? null,
-                'ringkasan_mk_anonim' => array_map(fn ($c) => [
+                'ringkasan_mk_anonim' => array_map(fn ($c, $i) => [
+                    'kode' => 'MK-'.($i + 1),
                     'sks' => (int) ($c['credits'] ?? 3),
                     'proyeksi_nilai_N' => $c['projected_score'] ?? null,
                     'uas_min_untuk_C' => $c['min_uas_for_c'] ?? null,
                     'uas_min_untuk_B' => $c['min_uas_for_b'] ?? null,
                     'risiko_mk' => $c['course_risk_level'] ?? 'rendah',
-                ], array_slice($courseProjections, 0, 12)),
+                ], $courses, array_keys($courses)),
             ],
             'sks_pengayaan_ftii' => [
                 'semester_mahasiswa' => (int) ($f['enrichment_semester'] ?? 1),
@@ -278,6 +283,7 @@ Pedoman Penilaian UHAMKA:
 4. Kunci faktor yang valid untuk array factors: "attendance", "min_attendance", "low_attendance_courses", "attendance_delta", "ips", "ipk", "ips_delta", "failed_ratio", "repeat_courses", "credits_delta", "dpa_assessment", "enrichment_sks".
 5. Field "encouragement" berisi 1-2 kalimat penyemangat singkat bahasa Indonesia yang hangat, objektif, dan tidak menghakimi sesuai tingkat risiko (apresiasi jika rendah, dorongan fokus jika sedang, tenang dan mengajak diskusi ke DPA jika tinggi). Jika apakah_proyeksi_berjalan bernilai false (UAS/KHS sudah selesai), jangan menyebut "hingga UAS" — arahkan ke evaluasi hasil semester ini dan persiapan semester berikutnya.
 6. Mahasiswa FTII UHAMKA wajib menuntaskan 20 SKS Mata Kuliah Pengayaan di luar kelas (bisa dicicil sejak semester 1, mulai dikonversi ke KRS sejak semester 5). Jika semester_mahasiswa < 5, JANGAN tambahkan penalti skor dari SKS Pengayaan. Jika semester_mahasiswa >= 5 dan penalti_risiko_pengayaan > 0, sertakan faktor "enrichment_sks" (dengan poin sekitar penalti_risiko_pengayaan) dan 1 butir saran konkret untuk mengejar atau mengonversi SKS Pengayaan agar tidak menghambat kelulusan.
+7. Bila menyebut satu mata kuliah, tulis kodenya persis seperti di data, misalnya MK-2. Jangan menulis "MK anonim" atau urutannya.
 
 Data Akademik Anonim Mahasiswa:
 {$jsonInput}
@@ -303,6 +309,52 @@ Kembalikan HANYA objek JSON valid (tanpa teks pembuka/penutup) dengan struktur p
   ]
 }
 PROMPT;
+    }
+
+    /**
+     * Kembalikan kode samaran (MK-1, MK-2, ...) menjadi nama mata kuliah setelah jawaban AI diterima.
+     * Nama mata kuliah tidak pernah dikirim ke layanan AI.
+     *
+     * @param  array<string,mixed>|null  $result
+     * @param  list<array<string,mixed>>  $courseProjections
+     * @return array<string,mixed>|null
+     */
+    private function restoreCourseNames(?array $result, array $courseProjections): ?array
+    {
+        if ($result === null) {
+            return null;
+        }
+
+        $names = array_map(
+            fn ($c) => trim((string) ($c['course_name'] ?? '')),
+            array_slice(array_values($courseProjections), 0, self::MAX_COURSES)
+        );
+        $nameAt = fn (int $n): string => ($names[$n - 1] ?? '') !== '' ? $names[$n - 1] : 'salah satu mata kuliah';
+        $ordinals = ['pertama' => 1, 'kedua' => 2, 'ketiga' => 3, 'keempat' => 4, 'kelima' => 5, 'keenam' => 6, 'ketujuh' => 7, 'kedelapan' => 8, 'kesembilan' => 9, 'kesepuluh' => 10];
+
+        $restore = function (string $text) use ($nameAt, $ordinals): string {
+            $text = (string) preg_replace_callback(
+                '/\b(?:MK|mata kuliah) anonim(?:\s+(?:ke-?\s?|nomor\s+)?(\d{1,2}|'.implode('|', array_keys($ordinals)).')\b)?/iu',
+                fn ($m) => isset($m[1]) ? $nameAt($ordinals[mb_strtolower($m[1])] ?? (int) $m[1]) : 'mata kuliah',
+                $text
+            );
+
+            return (string) preg_replace_callback(
+                '/(?:\b(?:mata kuliah|MK)\s+)?[\[(]?\bMK-(\d{1,2})\b[\])]?/u',
+                fn ($m) => $nameAt((int) $m[1]),
+                $text
+            );
+        };
+
+        $result['encouragement'] = $restore($result['encouragement']);
+        $result['suggestions'] = array_map($restore, $result['suggestions']);
+        foreach ($result['factors'] as &$factor) {
+            $factor['label'] = $restore($factor['label']);
+            $factor['detail'] = $restore($factor['detail']);
+        }
+        unset($factor);
+
+        return $result;
     }
 
     private function validateAndApplyGuardrails(array $raw, array $features): ?array

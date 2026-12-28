@@ -11,7 +11,15 @@ class SheetReader
     /** @return list<list<string>> */
     public static function read(string $path, string $extension, int $limit = SheetValidator::MAX_ROWS + 5): array
     {
-        return strtolower($extension) === 'xlsx' ? self::xlsx($path, $limit) : self::csv($path, $limit);
+        $rows = strtolower($extension) === 'xlsx' ? self::xlsx($path, $limit) : self::csv($path, $limit);
+
+        return array_map(fn (array $row) => array_map(self::plainSpaces(...), $row), $rows);
+    }
+
+    /** Spasi tak-pecah dan spasi tipis (sering terbawa dari Excel, Word, atau PDF) disamakan dengan spasi biasa. */
+    public static function plainSpaces(string $text): string
+    {
+        return str_replace(["\u{00A0}", "\u{202F}", "\u{2007}", "\u{2009}", "\u{FEFF}"], [' ', ' ', ' ', ' ', ''], $text);
     }
 
     private static function csv(string $path, int $limit): array

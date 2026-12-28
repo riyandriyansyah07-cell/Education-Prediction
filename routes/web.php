@@ -55,6 +55,7 @@ Route::middleware(['auth', 'role'])->group(function () {
     Route::post('/keluar', [AuthController::class, 'destroy'])->name('logout');
     Route::get('/beranda', [PageController::class, 'home'])->name('beranda');
     Route::post('/onboarding/tutup', [OnboardingController::class, 'dismiss'])->name('onboarding.dismiss');
+    Route::post('/onboarding/buka', [OnboardingController::class, 'reopen'])->name('onboarding.reopen');
     Route::get('/kata-sandi', [PasswordController::class, 'show'])->name('sandi.edit');
     Route::post('/kata-sandi', [PasswordController::class, 'update'])->name('sandi.update');
     Route::get('/notifikasi/cek', [NotificationPollController::class, 'check'])->name('notifikasi.cek');
@@ -83,6 +84,7 @@ Route::middleware(['auth', 'role'])->group(function () {
 
         Route::get('/privasi', [Student\PrivacyController::class, 'show'])->name('privasi');
         Route::post('/privasi/izin', [Student\PrivacyController::class, 'consent'])->name('privasi.izin');
+        Route::post('/privasi/ai-eksternal', [Student\PrivacyController::class, 'externalAi'])->middleware('throttle:10,1')->name('privasi.ai');
         Route::post('/privasi/pengingat', [Student\PrivacyController::class, 'reminders'])->middleware('throttle:6,10')->name('privasi.pengingat');
 
         Route::get('/riwayat', [Student\HistoryController::class, 'show'])->name('riwayat');

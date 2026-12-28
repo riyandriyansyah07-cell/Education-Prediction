@@ -49,10 +49,10 @@ class DpaChatbotTest extends TestCase
 
     private function student(User $dpa, string $nim, string $name): User
     {
-        return User::create([
+        return $this->allowExternalAi($this->grantDpaConsent(User::create([
             'name' => $name, 'username' => $nim, 'role' => User::ROLE_STUDENT, 'password' => 'rahasia123',
             'student_ref' => Pseudonym::ref($nim), 'dpa_id' => $dpa->id, 'is_active' => true,
-        ]);
+        ])));
     }
 
     private function course(User $s, int $semester, string $name, array $values): void
@@ -147,11 +147,13 @@ class DpaChatbotTest extends TestCase
     {
         $this->ask('rafa kenapa?');
         $this->assertSame(
-            [null, $this->rafa->student_ref],
+            [$this->rafa->student_ref],
             AccessLog::where('actor_id', $this->dpa->id)->where('action', 'tanya_chatbot')->orderBy('id')->pluck('student_ref')->all()
         );
         $this->actingAs($this->rafa)->get(route('mhs.catatan'))->assertOk()->assertSee('Bertanya ke asisten akademik (chatbot)');
-        $this->actingAs($this->yobi)->get(route('mhs.catatan'))->assertOk()->assertDontSee('Bertanya ke asisten akademik (chatbot)');
+        $this->actingAs($this->yobi)->get(route('mhs.catatan'))->assertOk()
+            ->assertDontSee('Bertanya ke asisten akademik (chatbot)')
+            ->assertSee('Asisten bimbingan membaca ringkasan risiko');
     }
 
     public function test_pertanyaan_pembuka_menyesuaikan_halaman(): void

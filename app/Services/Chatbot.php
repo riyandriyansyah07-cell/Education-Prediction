@@ -11,8 +11,9 @@ use Illuminate\Support\Collection;
 /**
  * Alur jawaban bersama untuk chatbot mahasiswa (AcademicChatbot) dan DPA (DpaChatbot):
  * 1. Pesan bernada menyakiti diri dijawab dengan pesan dukungan tetap, tanpa dikirim ke LLM.
- * 2. LLM (Gemini/DeepSeek) dengan data yang sudah disamarkan ChatMasker.
- * 3. Jawaban aturan bila LLM tidak aktif atau gagal, sehingga chatbot tetap menjawab.
+ * 2. LLM (Gemini/DeepSeek) dengan data yang sudah disamarkan ChatMasker, hanya bila mahasiswanya
+ *    mengizinkan AI eksternal di menu Privasi.
+ * 3. Jawaban aturan bila izin belum ada, LLM tidak aktif, atau gagal, sehingga chatbot tetap menjawab.
  */
 abstract class Chatbot
 {
@@ -26,27 +27,29 @@ abstract class Chatbot
     /**
      * @param  Collection<int,ChatMessage>  $history  pesan sebelumnya, urut dari yang terlama
      * @param  int|null  $studentId  mahasiswa yang halamannya sedang dibuka (hanya dipakai DPA)
-     * @return array{content:string,source:string,student_refs:list<string>}
+     * @return array{content:string,source:string,student_refs:list<string>,summary_refs:list<string>}
      */
     final public function reply(User $user, string $message, Collection $history, ?int $studentId = null): array
     {
         if (preg_match(self::CRISIS_PATTERN, $message)) {
-            return ['content' => $this->supportMessage(), 'source' => ChatMessage::SOURCE_SUPPORT, 'student_refs' => []];
+            return ['content' => $this->supportMessage(), 'source' => ChatMessage::SOURCE_SUPPORT, 'student_refs' => [], 'summary_refs' => []];
         }
 
-        ['masker' => $masker, 'prompt' => $prompt, 'fallback' => $fallback, 'student_refs' => $refs]
+        ['masker' => $masker, 'prompt' => $prompt, 'fallback' => $fallback, 'student_refs' => $refs,
+            'summary_refs' => $summaryRefs, 'external_ai' => $externalAi]
             = $this->prepare($user, $message, $history, $studentId);
+        $read = ['student_refs' => $refs, 'summary_refs' => $summaryRefs];
 
-        $answer = $this->llm->chat($prompt, $this->conversation($history, $message, $masker));
+        $answer = $externalAi ? $this->llm->chat($prompt, $this->conversation($history, $message, $masker)) : null;
         if ($answer !== null) {
-            return ['content' => $masker->unmask($answer), 'source' => ChatMessage::SOURCE_AI, 'student_refs' => $refs];
+            return ['content' => $masker->unmask($answer), 'source' => ChatMessage::SOURCE_AI] + $read;
         }
 
         $afterCrisis = $history->last()?->source === ChatMessage::SOURCE_SUPPORT;
 
         return $afterCrisis
-            ? ['content' => $this->supportMessage(), 'source' => ChatMessage::SOURCE_SUPPORT, 'student_refs' => []]
-            : ['content' => $fallback(), 'source' => ChatMessage::SOURCE_RULE, 'student_refs' => $refs];
+            ? ['content' => $this->supportMessage(), 'source' => ChatMessage::SOURCE_SUPPORT, 'student_refs' => [], 'summary_refs' => []]
+            : ['content' => $fallback(), 'source' => ChatMessage::SOURCE_RULE] + $read;
     }
 
     /**
@@ -60,7 +63,7 @@ abstract class Chatbot
      * Kumpulkan data milik pengguna beserta penyamarnya.
      *
      * @param  Collection<int,ChatMessage>  $history
-     * @return array{masker:ChatMasker,prompt:string,fallback:Closure():string,student_refs:list<string>}
+     * @return array{masker:ChatMasker,prompt:string,fallback:Closure():string,student_refs:list<string>,summary_refs:list<string>,external_ai:bool}
      */
     abstract protected function prepare(User $user, string $message, Collection $history, ?int $studentId): array;
 

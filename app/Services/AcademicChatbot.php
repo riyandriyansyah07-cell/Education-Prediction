@@ -27,6 +27,8 @@ class AcademicChatbot extends Chatbot
             'prompt' => $this->systemPrompt($data, $masker),
             'fallback' => fn () => ChatRuleAnswer::answer($message, $data, $masker),
             'student_refs' => [$user->student_ref],
+            'summary_refs' => [],
+            'external_ai' => StudentSetting::where('student_ref', $user->student_ref)->where('allow_external_ai', true)->exists(),
         ];
     }
 

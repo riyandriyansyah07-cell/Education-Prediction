@@ -52,6 +52,7 @@ class AuditController extends Controller
     public function index(Request $request): View
     {
         $data = $this->buildAuditDataset($request);
+        AccessLogger::recordMany($request->user(), $data['items']->map(fn (array $item) => $item['result']->student_ref), 'daftar_validasi');
 
         return view('validator.audit', $data);
     }
@@ -119,6 +120,7 @@ class AuditController extends Controller
     {
         $data = $this->buildAuditDataset($request);
         $format = strtolower((string) $request->query('format', 'csv'));
+        AccessLogger::recordMany($request->user(), $data['allFilteredItems']->map(fn (array $item) => $item['result']->student_ref), 'ekspor_validasi');
 
         if ($format === 'print') {
             return view('validator.audit-print', $data + [

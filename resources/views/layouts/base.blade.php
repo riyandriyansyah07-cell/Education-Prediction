@@ -674,9 +674,9 @@
 
 
     {{-- GSAP + ScrollTrigger + Lenis (smoothWheel nonaktif agar scroll wheel/trackpad tetap native GPU 60fps) --}}
-    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
+    <script src="{{ asset('vendor/motion/lenis.min.js') }}?v=1.1.18" defer></script>
+    <script src="{{ asset('vendor/motion/gsap.min.js') }}?v=3.12.7" defer></script>
+    <script src="{{ asset('vendor/motion/ScrollTrigger.min.js') }}?v=3.12.7" defer></script>
     <script>
         window.addEventListener('DOMContentLoaded', function () {
             var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

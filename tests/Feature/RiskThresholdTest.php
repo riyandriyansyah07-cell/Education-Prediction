@@ -36,6 +36,7 @@ class RiskThresholdTest extends TestCase
         ])]);
         $nim = '2303045009';
         $user = User::create(['name' => 'Riyan', 'username' => $nim, 'role' => User::ROLE_STUDENT, 'password' => 'rahasia123', 'student_ref' => Pseudonym::ref($nim), 'is_active' => true]);
+        $this->allowExternalAi($user);
         AcademicRecord::create(['student_ref' => $user->student_ref, 'semester' => 1, 'course_code' => 'IF101', 'course_name' => 'Algoritma', 'credits' => 3, 'attendance' => 95, 'uts_score' => 85, 'is_official_khs' => false]);
 
         $this->assertSame('rendah', app(RiskService::class)->refresh($user->student_ref)->level);

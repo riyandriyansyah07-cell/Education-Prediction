@@ -189,6 +189,7 @@ class SkpiDocumentController extends Controller
                 ->withQueryString();
 
             $refs = collect($docs->items())->pluck('student_ref')->unique()->all();
+            AccessLogger::recordMany($request->user(), $refs, 'daftar_skpi');
             if ($refs !== []) {
                 $studentsByRef = User::with('dpa')
                     ->where('role', User::ROLE_STUDENT)
@@ -220,11 +221,7 @@ class SkpiDocumentController extends Controller
             return;
         }
         if ($user->role === User::ROLE_DPA) {
-            $isAdvisee = User::where('role', User::ROLE_STUDENT)
-                ->where('student_ref', $document->student_ref)
-                ->where('dpa_id', $user->id)
-                ->exists();
-            if ($isAdvisee) {
+            if (User::consentedTo($user)->where('student_ref', $document->student_ref)->exists()) {
                 return;
             }
         }
@@ -237,11 +234,7 @@ class SkpiDocumentController extends Controller
             return;
         }
         if ($user->role === User::ROLE_DPA) {
-            $isAdvisee = User::where('role', User::ROLE_STUDENT)
-                ->where('student_ref', $document->student_ref)
-                ->where('dpa_id', $user->id)
-                ->exists();
-            if ($isAdvisee) {
+            if (User::consentedTo($user)->where('student_ref', $document->student_ref)->exists()) {
                 return;
             }
         }

@@ -45,7 +45,7 @@ class ChatController extends Controller
 
         $user = $request->user();
         $message = trim($data['message']);
-        ['student_refs' => $refs, 'content' => $content, 'source' => $source] = $this->bot($user)->reply(
+        ['student_refs' => $refs, 'summary_refs' => $summaryRefs, 'content' => $content, 'source' => $source] = $this->bot($user)->reply(
             $user,
             $message,
             $this->recent($user, Chatbot::HISTORY_LIMIT),
@@ -59,11 +59,9 @@ class ChatController extends Controller
             return ChatMessage::create($owner + ['role' => ChatMessage::ROLE_ASSISTANT, 'content' => $content, 'source' => $source]);
         });
 
-        // DPA selalu membaca ringkasan seluruh bimbingan (null); mahasiswa yang rinciannya dibaca
-        // melihatnya di Catatan akses miliknya
-        foreach ($user->isDpa() ? [null, ...$refs] : [$user->student_ref] as $ref) {
-            AccessLogger::record($user, $ref, 'tanya_chatbot');
-        }
+        // Tiap mahasiswa yang ringkasan atau rinciannya dibaca DPA melihatnya di Catatan akses miliknya
+        AccessLogger::recordMany($user, $summaryRefs, 'ringkasan_chatbot');
+        AccessLogger::recordMany($user, $user->isDpa() ? $refs : [$user->student_ref], 'tanya_chatbot');
 
         return response()->json(['reply' => $this->present($saved)]);
     }

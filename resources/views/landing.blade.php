@@ -630,7 +630,7 @@
         dpa: {
             eyebrow: 'Peran Dosen Pembimbing Akademik (DPA)',
             title: 'Pendampingan bimbingan yang fokus, cepat, dan terdokumentasi.',
-            desc: 'Pantau seluruh mahasiswa bimbingan secara langsung, telusuri riwayat nilai lintas semester, verifikasi bukti sertifikat SKPI, dan arsipkan seluruh catatan konsultasi.',
+            desc: 'Pantau mahasiswa bimbingan yang sudah memberi izin, telusuri riwayat nilai lintas semester, verifikasi bukti sertifikat SKPI, dan arsipkan seluruh catatan konsultasi.',
             items: [
                 ['Antrean Prioritas', 'Langsung melihat mahasiswa berisiko tinggi yang perlu segera dihubungi untuk bimbingan.'],
                 ['Verifikasi Bukti SKPI', 'Buka berkas sertifikat privat mahasiswa dan beri keputusan Verifikasi atau Minta Perbaiki.'],

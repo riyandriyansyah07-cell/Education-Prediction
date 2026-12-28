@@ -169,7 +169,7 @@
         var busy = false;
 
         var NOTES = {
-            aturan: 'Jawaban otomatis dari data sistem, AI sedang tidak tersedia.',
+            aturan: 'Jawaban otomatis dari data sistem, tanpa AI eksternal.',
         };
 
         function request(url, options) {

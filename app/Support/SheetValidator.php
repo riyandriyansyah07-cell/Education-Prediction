@@ -174,7 +174,7 @@ final class SheetValidator
             } else {
                 $attendance = Grades::normalizeAttendance($rawAttendance);
                 if ($attendance === null || $attendance < 0.0 || $attendance > 100.0) {
-                    $rowErrors[] = 'Kehadiran harus angka 0 sampai 100 (persen), desimal 0–1, atau rasio (mis. 14/16).';
+                    $rowErrors[] = 'Kehadiran "'.mb_substr($rawAttendance, 0, 30).'" tidak dikenal. Isi angka 0 sampai 100 (persen), desimal 0–1, atau rasio (mis. 14/16).';
                 }
             }
 

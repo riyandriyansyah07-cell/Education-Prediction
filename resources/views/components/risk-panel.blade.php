@@ -20,6 +20,10 @@
     $pos = fn (float $v) => max(0, min(100, $v / \App\Support\RiskModel::MAX_SCORE * 100));
     $maxPoints = 3.0;
     $trustLabel = method_exists($result, 'trustLabel') ? $result->trustLabel() : 'Sistem akademik';
+    // Tingkat hasil koreksi Validator bisa berbeda dari skor, jadi kalimat penyemangat mengikuti tingkat yang tampil
+    $corrected = method_exists($result, 'validation')
+        && \Illuminate\Support\Facades\Schema::hasTable('ai_validations')
+        && (bool) $result->validation?->override_applied;
     $completeness = method_exists($result, 'completenessSummary') ? $result->completenessSummary() : '4/4 komponen';
 @endphp
 
@@ -116,8 +120,14 @@
         </div>
 
         <p class="max-w-[66ch] text-sm text-ink-2" style="margin-top:0.65rem;line-height:1.6;">
-            {{ $audience === 'student' ? ($result->features['encouragement'] ?? $copy[$level]) : $copy[$level] }}
+            {{ $audience === 'student' && ! $corrected ? ($result->features['encouragement'] ?? $copy[$level]) : $copy[$level] }}
         </p>
+
+        @if ($corrected)
+            <p class="mt-3 rounded-lg border border-line bg-sunken px-3.5 py-2.5 text-xs text-ink">
+                Tingkat risiko ini sudah dikoreksi Validator. Skornya tetap hasil hitungan sistem.
+            </p>
+        @endif
 
         @if ($result->projection_gap_flagged)
             <p class="mt-3 rounded-lg border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-xs text-ink">

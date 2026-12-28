@@ -15,7 +15,7 @@ use App\Support\RiskModel;
 use Illuminate\Support\Collection;
 
 /**
- * Asisten bimbingan untuk DPA. Data dibatasi pada mahasiswa aktif yang dibimbing DPA tersebut.
+ * Asisten bimbingan untuk DPA. Data dibatasi pada mahasiswa aktif yang dibimbing dan memberi izin kepada DPA tersebut.
  * Ringkasan seluruh bimbingan selalu disertakan; rincian nilai hanya untuk mahasiswa yang sedang dibahas.
  * Isi catatan bimbingan dan percakapan chatbot mahasiswa tidak pernah dibaca di sini.
  */
@@ -86,14 +86,17 @@ class DpaChatbot extends Chatbot
                 str_contains($masker->mask($message), ChatMasker::AMBIGUOUS_NAME)
             ),
             'student_refs' => $focus->map(fn (array $r) => $r['student']->student_ref)->values()->all(),
+            'summary_refs' => $refs,
+            // Daftar dan riwayat percakapan memuat semua mahasiswa sekaligus, jadi satu yang belum
+            // mengizinkan AI eksternal membuat jawaban disusun oleh aturan di server sendiri
+            'external_ai' => StudentSetting::whereIn('student_ref', $refs)->where('allow_external_ai', true)->count() === count($refs),
         ];
     }
 
-    /** @return Collection<int,User> mahasiswa bimbingan aktif, sama dengan halaman Mahasiswa bimbingan */
+    /** @return Collection<int,User> mahasiswa bimbingan aktif yang memberi izin, sama dengan halaman Mahasiswa bimbingan */
     private function advisees(User $dpa): Collection
     {
-        return User::where('dpa_id', $dpa->id)
-            ->where('role', User::ROLE_STUDENT)
+        return User::consentedTo($dpa)
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
