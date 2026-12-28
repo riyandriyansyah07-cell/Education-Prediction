@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountTicket;
-use App\Models\Consent;
 use App\Models\EnrichmentRecord;
 use App\Models\ModelVersion;
 use App\Models\RiskResult;
@@ -39,7 +38,6 @@ class DashboardController extends Controller
         'angkatan' => 'Angkatan',
         'status_akun' => 'Status Akun',
         'dpa' => 'DPA',
-        'izin_dpa' => 'Izin DPA',
         'tingkat' => 'Tingkat Risiko',
         'skor' => 'Skor Risiko',
         'semester' => 'Semester',
@@ -308,19 +306,12 @@ class DashboardController extends Controller
                 ->all();
         }
 
-        // Izin berlaku per pasangan mahasiswa dan DPA, jadi ganti DPA berarti izin baru
-        $consentPairs = Consent::where('granted', true)
-            ->get(['student_ref', 'dpa_id'])
-            ->mapWithKeys(fn (Consent $c) => [$c->student_ref.'|'.$c->dpa_id => true])
-            ->all();
-
         // Susun baris lengkap per mahasiswa
         $allStudentRows = $students->map(function (User $student) use (
             $latestRisks,
             $followUpByRef,
             $ticketProdiByUsername,
-            $enrichmentSksByRef,
-            $consentPairs
+            $enrichmentSksByRef
         ) {
             $ref = (string) $student->student_ref;
             /** @var RiskResult|null $res */
@@ -348,7 +339,6 @@ class DashboardController extends Controller
                 'top_factor' => $factors !== [] ? ($factors[0]['label'] ?? null) : null,
                 'program_studi' => $prodi,
                 'angkatan' => $angkatan,
-                'consent_granted' => $student->dpa_id !== null && isset($consentPairs[$ref.'|'.$student->dpa_id]),
                 'follow_up_status' => $ref !== '' ? ($followUpByRef[$ref] ?? StudentSetting::STATUS_BELUM) : StudentSetting::STATUS_BELUM,
                 'enrichment_converted_sks' => $ref !== '' ? (int) ($enrichmentSksByRef[$ref] ?? 0) : 0,
             ];
@@ -417,7 +407,6 @@ class DashboardController extends Controller
             return [
                 'dpa' => $dpa,
                 'total' => $advisees->count(),
-                'consented' => $advisees->where('consent_granted', true)->count(),
                 'tinggi' => $advisees->where('level', 'tinggi')->count(),
                 'sedang' => $advisees->where('level', 'sedang')->count(),
                 'rendah' => $advisees->where('level', 'rendah')->count(),
@@ -489,7 +478,7 @@ class DashboardController extends Controller
                 'students' => $totalStudents,
                 'students_active' => $students->where('is_active', true)->count(),
                 'students_analyzed' => $totalStudents - $riskCounts['belum'],
-                'students_consented' => $allStudentRows->where('consent_granted', true)->count(),
+                'students_with_dpa' => $students->whereNotNull('dpa_id')->count(),
                 'students_without_dpa' => $students->whereNull('dpa_id')->count(),
                 'dpas' => $dpas->count(),
                 'dpas_active' => $dpas->where('is_active', true)->count(),
@@ -600,7 +589,6 @@ class DashboardController extends Controller
             'angkatan' => (string) $row['angkatan'],
             'status_akun' => $student->is_active ? 'Aktif' : 'Nonaktif',
             'dpa' => $safe((string) ($student->dpa?->name ?? 'Belum ditetapkan')),
-            'izin_dpa' => $row['consent_granted'] ? 'Diizinkan' : 'Belum',
             'tingkat' => strtoupper((string) $row['level']),
             'skor' => $res ? number_format((float) $res->score, 2, '.', '') : '-',
             'semester' => $res?->semester !== null ? (string) $res->semester : '-',
@@ -629,7 +617,6 @@ class DashboardController extends Controller
             'program_studi' => $row['program_studi'],
             'angkatan' => $row['angkatan'],
             'dpa_name' => $student->dpa?->name ?? 'Belum ditetapkan',
-            'consent_granted' => (bool) $row['consent_granted'],
             'level' => $row['level'],
             'score' => $row['score'] !== null ? round((float) $row['score'], 2) : null,
             'semester' => $row['semester'],

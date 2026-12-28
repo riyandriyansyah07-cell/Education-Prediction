@@ -93,15 +93,14 @@ class User extends Authenticatable
     }
 
     /**
-     * Mahasiswa bimbingan yang sudah memberi izin kepada DPA ini. Penetapan DPA saja belum membuka data:
+     * Mahasiswa yang ditetapkan sebagai bimbingan DPA ini. Penetapan itu langsung membuka data untuk DPA-nya:
      * setiap halaman, notifikasi, dan asisten milik DPA wajib melewati saringan ini.
      *
      * @param  Builder<User>  $query
      */
-    public function scopeConsentedTo(Builder $query, self $dpa): void
+    public function scopeAdvisedBy(Builder $query, self $dpa): void
     {
         $query->where('users.dpa_id', $dpa->id)
-            ->where('users.role', self::ROLE_STUDENT)
-            ->whereIn('users.student_ref', Consent::where('dpa_id', $dpa->id)->where('granted', true)->select('student_ref'));
+            ->where('users.role', self::ROLE_STUDENT);
     }
 }

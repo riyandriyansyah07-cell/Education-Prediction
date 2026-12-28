@@ -16,8 +16,6 @@
     $statusFilter = $statusFilter ?? null;
 
     $visibleTotal = max(0, (int) ($counts['semua'] ?? 0));
-    $totalAll = max(0, (int) ($total ?? 0));
-    $consentPct = $totalAll > 0 ? round(($visibleTotal / $totalAll) * 100) : 0;
     $attentionCount = (int) ($counts['tinggi'] ?? 0) + (int) ($counts['sedang'] ?? 0);
     $attentionPct = $visibleTotal > 0 ? round(($attentionCount / $visibleTotal) * 100, 1) : 0.0;
 
@@ -329,10 +327,8 @@
 
 @if ($visibleTotal === 0)
     <section class="mt-8 rounded-xl border border-dashed border-line-strong bg-surface p-8 text-center">
-        <h2 class="text-xl font-medium">{{ $totalAll > 0 ? 'Belum ada mahasiswa yang memberi izin' : 'Belum ada mahasiswa bimbingan' }}</h2>
-        <p class="mt-2 text-sm text-ink-2">{{ $totalAll > 0
-            ? $totalAll.' mahasiswa bimbingan Anda belum mengaktifkan izin. Datanya muncul di sini setelah mereka menekan Berikan izin di menu Privasi.'
-            : 'Daftar terisi setelah Sekretariat FTII menetapkan mahasiswa bimbingan dan mahasiswanya memberi izin.' }}</p>
+        <h2 class="text-xl font-medium">Belum ada mahasiswa bimbingan</h2>
+        <p class="mt-2 text-sm text-ink-2">Daftar otomatis terisi setelah Sekretariat FTII menetapkan mahasiswa bimbingan untuk Anda.</p>
     </section>
 @else
     {{-- 4 Kartu Ringkasan DPA --}}
@@ -340,9 +336,9 @@
         <div class="dpa-kpi">
             <p class="text-xs font-medium text-ink-3">Anak Bimbingan Aktif</p>
             <p class="num mono mt-2 text-3xl font-semibold leading-none text-ink">
-                {{ $visibleTotal }} <span class="text-sm font-normal text-ink-3">/ {{ $totalAll }}</span>
+                {{ $visibleTotal }}
             </p>
-            <p class="mt-2.5 text-xs text-ink-2">{{ ($pending ?? 0) > 0 ? $pending.' belum memberi izin' : 'Semua sudah memberi izin' }}</p>
+            <p class="mt-2.5 text-xs text-ink-2">Seluruh mahasiswa bimbingan Anda</p>
         </div>
 
         <div class="dpa-kpi">

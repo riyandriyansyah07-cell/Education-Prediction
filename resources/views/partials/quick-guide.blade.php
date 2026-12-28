@@ -4,11 +4,11 @@
         $user->isStudent() => [
             ['mhs.impor', 'Impor data', 'Unggah KHS berbentuk CSV, XLSX, atau PDF. Skor langsung dihitung.'],
             ['mhs.ringkasan', 'Ringkasan risiko', 'Baca skor, penyebabnya, dan nilai UAS minimal tiap mata kuliah.'],
-            ['mhs.privasi', 'Privasi & izin', 'Izinkan DPA melihat hasilmu bila kamu ingin dibimbing.'],
+            ['mhs.privasi', 'Privasi & izin', 'Lihat DPA-mu, pilih izin AI eksternal, dan nyalakan pengingat.'],
             ['mhs.pengayaan', 'Pengayaan & SKPI', 'Catat 20 SKS pengayaan dan unggah 4 bukti SKPI.'],
         ],
         $user->isDpa() => [
-            ['dpa.bimbingan', 'Mahasiswa bimbingan', 'Klik Prioritas Dihubungi. Hanya mahasiswa yang memberi izin yang tampil.'],
+            ['dpa.bimbingan', 'Mahasiswa bimbingan', 'Klik Prioritas Dihubungi untuk melihat siapa yang perlu dibantu dulu.'],
             ['dpa.bimbingan', 'Detail', 'Klik Detail pada satu mahasiswa untuk melihat penyebab dan target UAS.'],
             ['dpa.riwayat', 'Riwayat bimbingan', 'Catat hasil bimbingan di halaman detail, lalu lihat semuanya di sini.'],
         ],

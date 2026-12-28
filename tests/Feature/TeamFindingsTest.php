@@ -115,7 +115,7 @@ class TeamFindingsTest extends TestCase
     {
         $pages = [
             User::ROLE_STUDENT => ['mhs.ringkasan', 'Unggah KHS berbentuk CSV, XLSX, atau PDF.'],
-            User::ROLE_DPA => ['dpa.bimbingan', 'Klik Prioritas Dihubungi.'],
+            User::ROLE_DPA => ['dpa.bimbingan', 'Klik Prioritas Dihubungi untuk melihat siapa yang perlu dibantu dulu.'],
             User::ROLE_VALIDATOR => ['validator.audit', 'Pilih Sesuai atau Perlu Koreksi'],
             User::ROLE_ADMIN => ['admin.dasbor', 'Setujui pendaftaran dan permintaan reset kata sandi.'],
         ];

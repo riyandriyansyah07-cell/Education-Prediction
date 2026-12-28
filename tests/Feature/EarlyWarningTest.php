@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Consent;
 use App\Models\HistoricalDataset;
 use App\Models\HistoricalRecord;
 use App\Models\ModelVersion;
@@ -91,20 +90,12 @@ class EarlyWarningTest extends TestCase
         $this->assertSame('tinggi', $result->level);
         $this->assertNotNull($result->model_version_id);
 
-        // Penetapan DPA saja belum membuka data
-        $this->actingAs($dpa)->get(route('dpa.bimbingan.show', $student))->assertForbidden();
-        $this->actingAs($dpa)->get(route('dpa.bimbingan'))->assertOk()->assertDontSee('Mahasiswa Uji');
-
-        $this->actingAs($student)->post(route('mhs.privasi.izin'), ['granted' => 1])->assertRedirect(route('mhs.privasi'));
+        // Penetapan DPA langsung membuka data untuk DPA tersebut
         $this->actingAs($dpa)->get(route('dpa.bimbingan.show', $student))->assertOk();
         $this->actingAs($dpa)->get(route('dpa.bimbingan'))->assertOk()->assertSee('Mahasiswa Uji');
 
         // DPA lain yang tidak ditetapkan tetap diblokir
         $this->actingAs($otherDpa)->get(route('dpa.bimbingan.show', $student))->assertForbidden();
-
-        $this->actingAs($student)->post(route('mhs.privasi.izin'), ['granted' => 0]);
-        $this->actingAs($dpa)->get(route('dpa.bimbingan.show', $student))->assertForbidden();
-        $this->assertSame(1, Consent::where('granted', false)->count());
     }
 
     public function test_impor_tidak_valid_tidak_menyimpan_apa_pun(): void

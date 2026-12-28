@@ -557,7 +557,7 @@ final class RiskModel
             }
         }
         if ($level !== 'rendah') {
-            $out[] = 'Pertimbangkan mendiskusikan proyeksi ini dengan DPA. Kamu memegang kendali penuh atas izin berbagi data di menu Privasi.';
+            $out[] = 'Pertimbangkan mendiskusikan proyeksi ini dengan DPA. DPA bisa membuka ringkasan ini untuk membahasnya bersamamu.';
         }
         if ($out === []) {
             $out[] = 'Pertahankan pola belajarmu dan perbarui nilai UTS, tugas, atau UAS secara berkala untuk memantau target kelulusan.';

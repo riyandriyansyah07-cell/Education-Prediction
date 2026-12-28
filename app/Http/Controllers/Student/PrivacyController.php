@@ -4,9 +4,6 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Mail\ReminderMail;
-use App\Models\ChatMessage;
-use App\Models\Consent;
-use App\Models\DpaNotification;
 use App\Models\GuidanceNote;
 use App\Models\RiskResult;
 use App\Models\StudentSetting;
@@ -15,7 +12,6 @@ use App\Services\RiskService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -42,44 +38,9 @@ class PrivacyController extends Controller
         return view('student.privacy', [
             'user' => $user,
             'dpa' => $user->dpa,
-            'consent' => $user->dpa_id
-                ? Consent::where('student_ref', $ref)->where('dpa_id', $user->dpa_id)->first()
-                : null,
             'settings' => StudentSetting::firstOrCreate(['student_ref' => $ref]),
             'guidanceNotes' => $guidanceNotes,
         ]);
-    }
-
-    public function consent(Request $request): RedirectResponse
-    {
-        $user = $request->user();
-        abort_unless($user->dpa_id, 422, 'Belum ada DPA yang ditetapkan untukmu.');
-
-        $granted = $request->boolean('granted');
-        $ref = $user->student_ref;
-
-        DB::transaction(function () use ($user, $ref, $granted) {
-            $before = Consent::where('student_ref', $ref)->where('dpa_id', $user->dpa_id)->first();
-            if (($before?->granted ?? false) === $granted) {
-                return;
-            }
-
-            Consent::updateOrCreate(
-                ['student_ref' => $ref, 'dpa_id' => $user->dpa_id],
-                ['granted' => $granted, 'changed_at' => now()]
-            );
-            AccessLogger::recordMany($user, [$ref], $granted ? 'izin_dpa_diberikan' : 'izin_dpa_dicabut');
-
-            if (! $granted) {
-                // Salinan di sisi DPA (pemberitahuan dan percakapan asisten) bisa memuat nama dan skor mahasiswa ini
-                DpaNotification::where('student_ref', $ref)->where('dpa_id', $user->dpa_id)->delete();
-                ChatMessage::where('dpa_id', $user->dpa_id)->delete();
-            }
-        });
-
-        return redirect()->route('mhs.privasi')->with('status', $granted
-            ? 'Izin disimpan. DPA kini bisa melihat hasil risikomu.'
-            : 'Izin dicabut. DPA langsung tidak bisa melihat hasilmu lagi.');
     }
 
     /** Izin mengirim ringkasan angka akademik (tanpa nama dan NIM) ke layanan AI di luar server kampus. */

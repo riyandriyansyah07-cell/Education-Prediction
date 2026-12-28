@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicRecord;
-use App\Models\Consent;
 use App\Models\Reminder;
 use App\Models\RiskResult;
 use App\Models\RiskSnapshot;
@@ -54,10 +53,6 @@ class SummaryController extends Controller
             Reminder::whereIn('id', $unreadIds)->update(['read_at' => now()]);
         }
 
-        $consent = $user->dpa_id
-            ? Consent::where('student_ref', $ref)->where('dpa_id', $user->dpa_id)->first()
-            : null;
-
         return view('student.summary', [
             'user' => $user,
             'hasData' => $hasData,
@@ -70,7 +65,6 @@ class SummaryController extends Controller
             'reminders' => $reminders,
             'unreadIds' => $unreadIds,
             'dpa' => $user->dpa,
-            'consent' => $consent,
         ]);
     }
 

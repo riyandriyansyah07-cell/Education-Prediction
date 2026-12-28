@@ -46,8 +46,6 @@ class AccessLog extends Model
             'ekspor_validasi' => 'Mengekspor laporan validasi AI',
             'dasbor_admin' => 'Membuka rekap risiko di dasbor admin',
             'ekspor_admin' => 'Mengekspor rekap risiko mahasiswa',
-            'izin_dpa_diberikan' => 'Memberi izin akses kepada DPA',
-            'izin_dpa_dicabut' => 'Mencabut izin akses DPA',
             'izin_ai_diberikan' => 'Mengizinkan analisis AI eksternal',
             'izin_ai_dicabut' => 'Mencabut izin analisis AI eksternal',
             default => $this->action,
