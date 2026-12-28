@@ -6,7 +6,6 @@ use App\Mail\ReminderMail;
 use App\Models\AcademicCalendar;
 use App\Models\AcademicRecord;
 use App\Models\AiValidation;
-use App\Models\Consent;
 use App\Models\DpaNotification;
 use App\Models\EnrichmentRecord;
 use App\Models\ImportBatch;
@@ -350,10 +349,6 @@ class RiskService
 
         $student = User::where('student_ref', $ref)->first();
         if (! $student || ! $student->dpa_id) {
-            return;
-        }
-        $consented = Consent::where('student_ref', $ref)->where('dpa_id', $student->dpa_id)->where('granted', true)->exists();
-        if (! $consented) {
             return;
         }
 

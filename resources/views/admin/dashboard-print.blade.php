@@ -182,7 +182,6 @@
                         'angkatan' => $row['angkatan'],
                         'status_akun' => $stu->is_active ? 'Aktif' : 'Nonaktif',
                         'dpa' => $stu->dpa?->name ?? 'Belum ditetapkan',
-                        'izin_dpa' => $row['consent_granted'] ? 'Diizinkan' : 'Belum',
                         'tingkat' => $row['level'],
                         'skor' => $res ? number_format((float) $res->score, 2) : '-',
                         'semester' => $res?->semester ?? '-',

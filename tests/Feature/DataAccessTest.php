@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\AcademicRecord;
 use App\Models\AccessLog;
 use App\Models\ChatMessage;
-use App\Models\Consent;
 use App\Models\DpaNotification;
 use App\Models\GuidanceNote;
 use App\Models\RiskResult;
@@ -18,8 +17,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/** Izin mahasiswa: akses DPA dan pengiriman data ke AI eksternal bersifat opt-in, bisa dicabut, dan tercatat. */
-class ConsentTest extends TestCase
+/** Akses data: DPA mengikuti penetapan bimbingan, AI eksternal bersifat opt-in, dan setiap akses tercatat. */
+class DataAccessTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -36,8 +35,8 @@ class ConsentTest extends TestCase
             'candidates' => [['content' => ['parts' => [['text' => '{"score":7.4,"factors":[],"suggestions":["Temui DPA minggu ini."]}']]]]],
         ])]);
 
-        $this->dpa = $this->account(User::ROLE_DPA, 'dpa-izin', 'Dosen Izin');
-        $this->student = $this->account(User::ROLE_STUDENT, '2399045101', 'Mahasiswa Izin', $this->dpa);
+        $this->dpa = $this->account(User::ROLE_DPA, 'dpa-uji', 'Dosen Uji Akses');
+        $this->student = $this->account(User::ROLE_STUDENT, '2399045101', 'Mahasiswa Uji Akses', $this->dpa);
         AcademicRecord::create([
             'student_ref' => $this->student->student_ref, 'semester' => 5, 'course_code' => 'IF501', 'course_name' => 'Big Data',
             'credits' => 3, 'attendance' => 60, 'uts_score' => 30, 'assignment_score' => 35, 'is_official_khs' => false,
@@ -61,14 +60,37 @@ class ConsentTest extends TestCase
         ]);
     }
 
-    public function test_tanpa_izin_semua_jalur_dpa_tertutup(): void
+    public function test_dpa_langsung_melihat_mahasiswa_yang_ditetapkan(): void
     {
         app(RiskService::class)->refresh($this->student->student_ref);
         $doc = $this->skpi();
+        $this->assertSame(1, DpaNotification::where('dpa_id', $this->dpa->id)->count());
 
-        $this->actingAs($this->dpa);
-        $this->get(route('dpa.bimbingan'))->assertOk()
-            ->assertDontSee('Mahasiswa Izin')->assertSee('Belum ada mahasiswa yang memberi izin');
+        $this->actingAs($this->dpa)->get(route('dpa.bimbingan'))->assertOk()->assertSee('Mahasiswa Uji Akses');
+        $this->get(route('dpa.bimbingan.show', $this->student))->assertOk();
+        $this->post(route('dpa.bimbingan.catatan', $this->student), [
+            'guidance_date' => now()->toDateString(), 'topic' => 'Topik bimbingan', 'follow_up_action' => 'Tindak lanjut', 'follow_up_status' => StudentSetting::STATUS_SUDAH,
+        ])->assertRedirect();
+        $this->get(route('dpa.riwayat'))->assertOk()->assertSee('Topik bimbingan');
+        $this->getJson(route('notifikasi.cek'))->assertOk()->assertJson(['pending_skpi' => 1]);
+        $this->postJson(route('dpa.chatbot.kirim'), ['message' => 'Ringkas kondisi bimbingan saya'])->assertOk();
+        $this->post(route('skpi.dokumen.verifikasi', $doc), ['decision' => SkpiDocument::STATUS_TERVERIFIKASI])->assertRedirect();
+
+        $actions = AccessLog::where('student_ref', $this->student->student_ref)->where('actor_id', $this->dpa->id)->pluck('action')->all();
+        foreach (['daftar_bimbingan', 'detail_faktor', 'catat_bimbingan', 'ringkasan_chatbot', 'verifikasi_skpi'] as $action) {
+            $this->assertContains($action, $actions);
+        }
+        $this->actingAs($this->student)->get(route('mhs.catatan'))->assertOk()->assertSee('Membuka daftar bimbingan')->assertSee('Dosen Uji Akses');
+        $this->get(route('mhs.privasi'))->assertOk()->assertDontSee('Berikan izin')->assertSee('otomatis bisa melihat hasilmu');
+    }
+
+    public function test_semua_jalur_tertutup_untuk_dpa_yang_tidak_ditetapkan(): void
+    {
+        $doc = $this->skpi();
+        $lain = $this->account(User::ROLE_DPA, 'dpa-lain', 'Dosen Lain');
+
+        $this->actingAs($lain)->get(route('dpa.bimbingan'))->assertOk()
+            ->assertDontSee('Mahasiswa Uji Akses')->assertSee('Belum ada mahasiswa bimbingan');
         $this->get(route('dpa.bimbingan.show', $this->student))->assertForbidden();
         $this->post(route('dpa.bimbingan.catatan', $this->student), [
             'guidance_date' => now()->toDateString(), 'topic' => 'x', 'follow_up_action' => 'x', 'follow_up_status' => StudentSetting::STATUS_SUDAH,
@@ -77,51 +99,29 @@ class ConsentTest extends TestCase
         $this->get(route('skpi.dokumen.show', $doc))->assertForbidden();
         $this->post(route('skpi.dokumen.verifikasi', $doc), ['decision' => SkpiDocument::STATUS_TERVERIFIKASI])->assertForbidden();
         $this->getJson(route('notifikasi.cek'))->assertOk()->assertJson(['pending_skpi' => 0, 'items' => []]);
-        $reply = $this->postJson(route('dpa.chatbot.kirim'), ['message' => 'Bagaimana kondisi Mahasiswa Izin?'])->assertOk()->json('reply.content');
-        $this->assertStringNotContainsString('Mahasiswa Izin', $reply);
+        $reply = $this->postJson(route('dpa.chatbot.kirim'), ['message' => 'Bagaimana kondisi Mahasiswa Uji Akses?'])->assertOk()->json('reply.content');
+        $this->assertStringNotContainsString('Mahasiswa Uji Akses', $reply);
 
-        $this->assertSame(0, DpaNotification::count());
         $this->assertSame(0, GuidanceNote::count());
-        $this->assertSame(0, AccessLog::where('actor_id', $this->dpa->id)->count());
+        $this->assertSame(0, AccessLog::where('actor_id', $lain->id)->count());
     }
 
-    public function test_izin_dan_pencabutan_tercatat_dan_langsung_berlaku(): void
+    public function test_akses_berpindah_saat_dpa_diganti(): void
     {
-        $this->actingAs($this->student)->post(route('mhs.privasi.izin'), ['granted' => 1])->assertRedirect(route('mhs.privasi'));
+        $baru = $this->account(User::ROLE_DPA, 'dpa-baru', 'Dosen Baru');
         app(RiskService::class)->refresh($this->student->student_ref);
-        $this->assertSame(1, DpaNotification::where('student_ref', $this->student->student_ref)->count());
+        $this->actingAs($this->dpa)->postJson(route('dpa.chatbot.kirim'), ['message' => 'Ringkas kondisi bimbingan saya'])->assertOk();
+        $this->assertSame(1, DpaNotification::where('dpa_id', $this->dpa->id)->count());
+        $this->assertSame(2, ChatMessage::where('dpa_id', $this->dpa->id)->count());
 
-        $this->actingAs($this->dpa)->get(route('dpa.bimbingan'))->assertOk()->assertSee('Mahasiswa Izin');
-        $this->post(route('dpa.bimbingan.catatan', $this->student), [
-            'guidance_date' => now()->toDateString(), 'topic' => 'Topik rahasia', 'follow_up_action' => 'Tindak lanjut', 'follow_up_status' => StudentSetting::STATUS_SUDAH,
-        ])->assertRedirect();
-        $this->postJson(route('dpa.chatbot.kirim'), ['message' => 'Ringkas kondisi bimbingan saya'])->assertOk();
-        $this->get(route('dpa.riwayat'))->assertOk()->assertSee('Topik rahasia');
-        $note = GuidanceNote::firstOrFail();
+        $this->actingAs($this->account(User::ROLE_ADMIN, 'admin-uji', 'Admin Uji'))
+            ->put(route('admin.akun.update', $this->student), ['name' => $this->student->name, 'dpa_id' => $baru->id])
+            ->assertRedirect(route('admin.akun'));
 
-        $this->actingAs($this->student)->post(route('mhs.privasi.izin'), ['granted' => 0])->assertRedirect(route('mhs.privasi'));
-        $this->assertSame(0, DpaNotification::count());
+        $this->actingAs($this->dpa)->get(route('dpa.bimbingan.show', $this->student))->assertForbidden();
+        $this->assertSame(0, DpaNotification::where('dpa_id', $this->dpa->id)->count());
         $this->assertSame(0, ChatMessage::where('dpa_id', $this->dpa->id)->count());
-
-        $this->actingAs($this->dpa)->get(route('dpa.bimbingan.show', $this->student))->assertForbidden();
-        $this->get(route('dpa.riwayat'))->assertOk()->assertDontSee('Topik rahasia');
-        $this->delete(route('dpa.riwayat.hapus', $note))->assertForbidden();
-
-        $actions = AccessLog::where('student_ref', $this->student->student_ref)->pluck('action')->all();
-        foreach (['izin_dpa_diberikan', 'daftar_bimbingan', 'catat_bimbingan', 'ringkasan_chatbot', 'izin_dpa_dicabut'] as $action) {
-            $this->assertContains($action, $actions);
-        }
-    }
-
-    public function test_izin_berlaku_hanya_untuk_dpa_yang_disetujui(): void
-    {
-        $this->grantDpaConsent($this->student);
-        $newDpa = $this->account(User::ROLE_DPA, 'dpa-baru', 'Dosen Baru');
-        $this->student->update(['dpa_id' => $newDpa->id]);
-
-        $this->actingAs($this->dpa)->get(route('dpa.bimbingan.show', $this->student))->assertForbidden();
-        $this->actingAs($newDpa)->get(route('dpa.bimbingan.show', $this->student))->assertForbidden();
-        $this->assertSame(1, Consent::where('granted', true)->count());
+        $this->actingAs($baru)->get(route('dpa.bimbingan.show', $this->student))->assertOk();
     }
 
     public function test_data_tidak_dikirim_ke_ai_eksternal_tanpa_izin(): void
@@ -136,7 +136,7 @@ class ConsentTest extends TestCase
         $result = RiskResult::where('student_ref', $this->student->student_ref)->firstOrFail();
         $this->assertTrue((bool) $result->llm_generated);
         $this->assertSame(7.4, (float) $result->score);
-        Http::assertSent(fn ($r) => ! str_contains($r->body(), 'Mahasiswa Izin') && ! str_contains($r->body(), '2399045101') && ! str_contains($r->body(), 'Big Data'));
+        Http::assertSent(fn ($r) => ! str_contains($r->body(), 'Mahasiswa Uji Akses') && ! str_contains($r->body(), '2399045101') && ! str_contains($r->body(), 'Big Data'));
 
         $sent = count(Http::recorded());
         $this->post(route('mhs.privasi.ai'), ['allowed' => 0]);
@@ -150,8 +150,8 @@ class ConsentTest extends TestCase
 
     public function test_asisten_dpa_memakai_aturan_bila_ada_bimbingan_yang_menolak_ai(): void
     {
-        $this->allowExternalAi($this->grantDpaConsent($this->student));
-        $menolak = $this->grantDpaConsent($this->account(User::ROLE_STUDENT, '2399045102', 'Mahasiswa Menolak', $this->dpa));
+        $this->allowExternalAi($this->student);
+        $menolak = $this->account(User::ROLE_STUDENT, '2399045102', 'Mahasiswa Menolak', $this->dpa);
 
         $this->actingAs($this->dpa)->postJson(route('dpa.chatbot.kirim'), ['message' => 'Ringkas kondisi bimbingan saya'])
             ->assertOk()->assertJsonPath('reply.source', ChatMessage::SOURCE_RULE);
@@ -165,11 +165,11 @@ class ConsentTest extends TestCase
     public function test_dasbor_ekspor_dan_audit_tercatat_per_mahasiswa(): void
     {
         app(RiskService::class)->refresh($this->student->student_ref);
-        $admin = $this->account(User::ROLE_ADMIN, 'admin-izin', 'Admin Izin');
-        $validator = $this->account(User::ROLE_VALIDATOR, 'validator-izin', 'Validator Izin');
+        $admin = $this->account(User::ROLE_ADMIN, 'admin-uji', 'Admin Uji Akses');
+        $validator = $this->account(User::ROLE_VALIDATOR, 'validator-uji', 'Validator Uji Akses');
         $this->skpi();
 
-        $this->actingAs($admin)->get(route('admin.dasbor'))->assertOk()->assertSee('Belum memberi izin');
+        $this->actingAs($admin)->get(route('admin.dasbor'))->assertOk()->assertSee('Akses DPA aktif');
         $this->get(route('admin.dasbor'))->assertOk();
         $this->get(route('admin.dasbor.ekspor', ['format' => 'csv']))->assertOk();
         $this->get(route('admin.skpi'))->assertOk();
@@ -182,6 +182,6 @@ class ConsentTest extends TestCase
             'Setiap aksi dicatat sekali walau halaman dibuka berulang dalam 5 menit.'
         );
         $this->actingAs($this->student)->get(route('mhs.catatan'))->assertOk()
-            ->assertSee('Mengekspor rekap risiko mahasiswa')->assertSee('Admin Izin');
+            ->assertSee('Mengekspor rekap risiko mahasiswa')->assertSee('Admin Uji Akses');
     }
 }

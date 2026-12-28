@@ -15,7 +15,7 @@ use App\Support\RiskModel;
 use Illuminate\Support\Collection;
 
 /**
- * Asisten bimbingan untuk DPA. Data dibatasi pada mahasiswa aktif yang dibimbing dan memberi izin kepada DPA tersebut.
+ * Asisten bimbingan untuk DPA. Data dibatasi pada mahasiswa aktif yang dibimbing DPA tersebut.
  * Ringkasan seluruh bimbingan selalu disertakan; rincian nilai hanya untuk mahasiswa yang sedang dibahas.
  * Isi catatan bimbingan dan percakapan chatbot mahasiswa tidak pernah dibaca di sini.
  */
@@ -93,10 +93,10 @@ class DpaChatbot extends Chatbot
         ];
     }
 
-    /** @return Collection<int,User> mahasiswa bimbingan aktif yang memberi izin, sama dengan halaman Mahasiswa bimbingan */
+    /** @return Collection<int,User> mahasiswa bimbingan aktif, sama dengan halaman Mahasiswa bimbingan */
     private function advisees(User $dpa): Collection
     {
-        return User::consentedTo($dpa)
+        return User::advisedBy($dpa)
             ->where('is_active', true)
             ->orderBy('name')
             ->get();

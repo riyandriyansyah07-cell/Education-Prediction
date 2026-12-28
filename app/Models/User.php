@@ -21,6 +21,18 @@ class User extends Authenticatable
 
     public const ROLE_ADMIN = 'admin';
 
+    protected static function booted(): void
+    {
+        // Saat DPA diganti, salinan di sisi DPA lama (pemberitahuan dan percakapan asisten) bisa memuat nama dan skor mahasiswa ini
+        static::updated(function (self $user) {
+            $previousDpa = $user->getPrevious()['dpa_id'] ?? null;
+            if ($user->isStudent() && $previousDpa) {
+                DpaNotification::where('student_ref', $user->student_ref)->where('dpa_id', $previousDpa)->delete();
+                ChatMessage::where('dpa_id', $previousDpa)->delete();
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -93,15 +105,14 @@ class User extends Authenticatable
     }
 
     /**
-     * Mahasiswa bimbingan yang sudah memberi izin kepada DPA ini. Penetapan DPA saja belum membuka data:
+     * Mahasiswa yang ditetapkan sebagai bimbingan DPA ini. Penetapan itu langsung membuka data untuk DPA-nya:
      * setiap halaman, notifikasi, dan asisten milik DPA wajib melewati saringan ini.
      *
      * @param  Builder<User>  $query
      */
-    public function scopeConsentedTo(Builder $query, self $dpa): void
+    public function scopeAdvisedBy(Builder $query, self $dpa): void
     {
         $query->where('users.dpa_id', $dpa->id)
-            ->where('users.role', self::ROLE_STUDENT)
-            ->whereIn('users.student_ref', Consent::where('dpa_id', $dpa->id)->where('granted', true)->select('student_ref'));
+            ->where('users.role', self::ROLE_STUDENT);
     }
 }

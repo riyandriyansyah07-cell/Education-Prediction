@@ -221,7 +221,7 @@ class SkpiDocumentController extends Controller
             return;
         }
         if ($user->role === User::ROLE_DPA) {
-            if (User::consentedTo($user)->where('student_ref', $document->student_ref)->exists()) {
+            if (User::advisedBy($user)->where('student_ref', $document->student_ref)->exists()) {
                 return;
             }
         }
@@ -234,7 +234,7 @@ class SkpiDocumentController extends Controller
             return;
         }
         if ($user->role === User::ROLE_DPA) {
-            if (User::consentedTo($user)->where('student_ref', $document->student_ref)->exists()) {
+            if (User::advisedBy($user)->where('student_ref', $document->student_ref)->exists()) {
                 return;
             }
         }

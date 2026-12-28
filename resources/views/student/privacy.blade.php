@@ -38,12 +38,12 @@
 
 <div>
     <h1 class="rise">Privasi &amp; izin</h1>
-    <p class="rise mt-1.5 text-sm text-ink-2" style="--i: 1">Tentukan siapa yang boleh melihat hasil risikomu, apakah AI eksternal boleh dipakai, dan cara sistem mengingatkanmu.</p>
+    <p class="rise mt-1.5 text-sm text-ink-2" style="--i: 1">Lihat DPA pendampingmu, tentukan apakah AI eksternal boleh dipakai, dan atur cara sistem mengingatkanmu.</p>
 </div>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-12" style="align-items:start;">
-    <section class="bg-surface lg:col-span-7" style="padding:1.55rem 1.65rem;" aria-labelledby="izin-dpa">
-        <h2 id="izin-dpa" class="text-base font-semibold text-ink">Dosen Pembimbing Akademik</h2>
+    <section class="bg-surface lg:col-span-7" style="padding:1.55rem 1.65rem;" aria-labelledby="info-dpa">
+        <h2 id="info-dpa" class="text-base font-semibold text-ink">Dosen Pembimbing Akademik</h2>
         @if (! $dpa)
             <p class="mt-3 text-sm text-ink-2">DPA belum ditetapkan. Hubungi sekretariat FTII.</p>
         @else
@@ -65,25 +65,14 @@
                         </p>
                     </div>
 
-                    <span class="mono" style="font-size:12px;font-weight:700;color:{{ $consent?->granted ? 'var(--ok)' : 'var(--ink-3)' }};flex-shrink:0;">
-                        {{ $consent?->granted ? 'Izin aktif' : 'Belum diizinkan' }}
+                    <span class="mono" style="font-size:12px;font-weight:700;color:var(--ok);flex-shrink:0;">
+                        Aktif
                     </span>
                 </div>
 
-                <form method="POST" action="{{ route('mhs.privasi.izin') }}" style="margin-top:0.95rem;padding-top:0.95rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.7rem;">
-                    @csrf
-                    <input type="hidden" name="granted" value="{{ $consent?->granted ? 0 : 1 }}">
-                    <p class="text-xs text-ink-2" style="margin:0;max-width:38ch;line-height:1.55;">
-                        @if ($consent?->granted)
-                            DPA bisa melihat hasilmu sejak {{ $consent->changed_at->translatedFormat('j M Y, H:i') }}. Kamu bisa mencabutnya kapan saja.
-                        @elseif ($consent)
-                            Izin dicabut {{ $consent->changed_at->translatedFormat('j M Y, H:i') }}. DPA tidak bisa membuka datamu.
-                        @else
-                            DPA belum bisa membuka datamu. Berikan izin kalau kamu ingin didampingi.
-                        @endif
-                    </p>
-                    <button type="submit" class="btn {{ $consent?->granted ? 'btn-quiet' : 'btn-primary' }} btn-sm" style="border-radius:9999px !important;">{{ $consent?->granted ? 'Cabut izin' : 'Berikan izin' }}</button>
-                </form>
+                <p class="text-xs text-ink-2" style="margin:0.95rem 0 0;padding-top:0.95rem;border-top:1px solid var(--line);line-height:1.55;">
+                    DPA yang ditetapkan Sekretariat FTII otomatis bisa melihat hasilmu untuk keperluan bimbingan.
+                </p>
 
                 @if ($dpa->email)
                     <div style="margin-top:0.9rem;">
@@ -98,7 +87,7 @@
 
             <div class="priv-info-grid text-xs text-ink-2">
                 <div>
-                    <p class="font-semibold text-ink" style="margin:0;">Terlihat oleh DPA setelah diizinkan</p>
+                    <p class="font-semibold text-ink" style="margin:0;">Terlihat oleh DPA</p>
                     <p style="margin:0.4rem 0 0;line-height:1.65;">Nama, NIM, skor risiko, faktor utama, serta progres 20 SKS pengayaan &amp; bukti 4 syarat SKPI.</p>
                 </div>
                 <div>

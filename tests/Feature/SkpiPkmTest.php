@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Consent;
 use App\Models\RiskResult;
 use App\Models\StudentSetting;
 use App\Models\User;
@@ -35,13 +34,6 @@ class SkpiPkmTest extends TestCase
             'dpa_id' => $dpa->id,
             'student_ref' => hash('sha256', 'skpi-test-ref'),
             'is_active' => true,
-        ]);
-
-        Consent::create([
-            'student_ref' => $student->student_ref,
-            'dpa_id' => $dpa->id,
-            'granted' => true,
-            'changed_at' => now(),
         ]);
 
         RiskResult::create([

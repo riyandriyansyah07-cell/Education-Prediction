@@ -63,7 +63,7 @@ class NotificationPollController extends Controller
             $pendingSkpi = 0;
             $latestSkpi = null;
             if (Schema::hasTable('skpi_documents')) {
-                $refs = User::consentedTo($user)->pluck('student_ref');
+                $refs = User::advisedBy($user)->pluck('student_ref');
 
                 if ($refs->isNotEmpty()) {
                     $pendingSkpi = SkpiDocument::whereIn('student_ref', $refs)

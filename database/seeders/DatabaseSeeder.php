@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\AcademicCalendar;
 use App\Models\AcademicRecord;
-use App\Models\Consent;
 use App\Models\GuidanceNote;
 use App\Models\HistoricalDataset;
 use App\Models\HistoricalRecord;
@@ -79,23 +78,23 @@ class DatabaseSeeder extends Seeder
         $this->seedModel($admin->id);
 
         // Nama dan NIM di bawah ini fiktif.
-        // Profil mahasiswa: [nama, NIM, DPA, kehadiran, IPS, peluang gagal, tren, izin, status_tindak_lanjut, keaktifan]
+        // Profil mahasiswa: [nama, NIM, DPA, kehadiran, IPS, peluang gagal, tren, status_tindak_lanjut, keaktifan]
         $students = [
-            ['Raka Pratama Contoh', '2399045009', $dpaA, 90, 3.45, 0.00, 0.10, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_AKTIF],
-            ['Nadia Putri Maharani', '2399045012', $dpaA, 94, 3.62, 0.00, 0.05, true, StudentSetting::STATUS_SELESAI, StudentSetting::ACTIVITY_AKTIF],
-            ['Bagas Setiawan', '2399045018', $dpaA, 71, 2.20, 0.30, -0.35, true, StudentSetting::STATUS_DIJADWALKAN, StudentSetting::ACTIVITY_KURANG],
-            ['Salsabila Nurfadilah', '2399045021', $dpaA, 83, 2.70, 0.08, -0.10, true, StudentSetting::STATUS_SUDAH, StudentSetting::ACTIVITY_CUKUP],
-            ['Farhan Dwi Prakoso', '2399045025', $dpaA, 64, 1.85, 0.45, -0.55, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_KURANG],
-            ['Citra Anjani Lestari', '2399045027', $dpaA, 88, 3.10, 0.00, 0.05, false, StudentSetting::STATUS_BELUM, null],
-            ['Galih Ramadhan Contoh', '2399045029', $dpaA, 80, 2.55, 0.12, -0.20, false, StudentSetting::STATUS_BELUM, null],
-            ['Yusuf Hidayat Contoh', '2399045007', $dpaB, 91, 3.30, 0.00, 0.15, true, StudentSetting::STATUS_SUDAH, StudentSetting::ACTIVITY_AKTIF],
-            ['Aulia Rahmawati', '2399045033', $dpaB, 76, 2.35, 0.20, -0.25, true, StudentSetting::STATUS_DIJADWALKAN, StudentSetting::ACTIVITY_CUKUP],
-            ['Dimas Aryo Pamungkas', '2399045036', $dpaB, 86, 2.95, 0.04, 0.00, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_AKTIF],
-            ['Keisha Zahra Amelia', '2399045040', $dpaB, 69, 2.05, 0.35, -0.45, false, StudentSetting::STATUS_BELUM, null],
-            ['Reza Fadillah', '2399045044', $dpaB, 92, 3.50, 0.00, 0.20, true, StudentSetting::STATUS_SELESAI, StudentSetting::ACTIVITY_AKTIF],
+            ['Raka Pratama Contoh', '2399045009', $dpaA, 90, 3.45, 0.00, 0.10, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_AKTIF],
+            ['Nadia Putri Maharani', '2399045012', $dpaA, 94, 3.62, 0.00, 0.05, StudentSetting::STATUS_SELESAI, StudentSetting::ACTIVITY_AKTIF],
+            ['Bagas Setiawan', '2399045018', $dpaA, 71, 2.20, 0.30, -0.35, StudentSetting::STATUS_DIJADWALKAN, StudentSetting::ACTIVITY_KURANG],
+            ['Salsabila Nurfadilah', '2399045021', $dpaA, 83, 2.70, 0.08, -0.10, StudentSetting::STATUS_SUDAH, StudentSetting::ACTIVITY_CUKUP],
+            ['Farhan Dwi Prakoso', '2399045025', $dpaA, 64, 1.85, 0.45, -0.55, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_KURANG],
+            ['Citra Anjani Lestari', '2399045027', $dpaA, 88, 3.10, 0.00, 0.05, StudentSetting::STATUS_BELUM, null],
+            ['Galih Ramadhan Contoh', '2399045029', $dpaA, 80, 2.55, 0.12, -0.20, StudentSetting::STATUS_BELUM, null],
+            ['Yusuf Hidayat Contoh', '2399045007', $dpaB, 91, 3.30, 0.00, 0.15, StudentSetting::STATUS_SUDAH, StudentSetting::ACTIVITY_AKTIF],
+            ['Aulia Rahmawati', '2399045033', $dpaB, 76, 2.35, 0.20, -0.25, StudentSetting::STATUS_DIJADWALKAN, StudentSetting::ACTIVITY_CUKUP],
+            ['Dimas Aryo Pamungkas', '2399045036', $dpaB, 86, 2.95, 0.04, 0.00, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_AKTIF],
+            ['Keisha Zahra Amelia', '2399045040', $dpaB, 69, 2.05, 0.35, -0.45, StudentSetting::STATUS_BELUM, null],
+            ['Reza Fadillah', '2399045044', $dpaB, 92, 3.50, 0.00, 0.20, StudentSetting::STATUS_SELESAI, StudentSetting::ACTIVITY_AKTIF],
         ];
 
-        foreach ($students as $i => [$name, $nim, $dpa, $attendance, $ips, $failRate, $trend, $consent, $followUp, $activity]) {
+        foreach ($students as $i => [$name, $nim, $dpa, $attendance, $ips, $failRate, $trend, $followUp, $activity]) {
             $user = User::create([
                 'name' => $name,
                 'username' => $nim,
@@ -111,24 +110,15 @@ class DatabaseSeeder extends Seeder
                 'remind_in_app' => true,
                 'remind_email' => false,
                 'follow_up_status' => $followUp,
-                'dpa_activity_level' => $consent ? $activity : null,
-                'dpa_updated_by' => $consent && $activity ? $dpa->id : null,
+                'dpa_activity_level' => $activity,
+                'dpa_updated_by' => $activity ? $dpa->id : null,
             ]);
-
-            if ($i !== 0 && $consent) {
-                Consent::create([
-                    'student_ref' => $user->student_ref,
-                    'dpa_id' => $dpa->id,
-                    'granted' => true,
-                    'changed_at' => now()->subDays(mt_rand(1, 20)),
-                ]);
-            }
 
             // Akun demo mahasiswa pertama dimulai kosong agar alur impor bisa langsung dicoba
             if ($i !== 0) {
                 $this->seedAcademic($user->student_ref, $attendance, $ips, $failRate, $trend);
 
-                if ($consent && in_array($followUp, [StudentSetting::STATUS_SUDAH, StudentSetting::STATUS_SELESAI], true)) {
+                if (in_array($followUp, [StudentSetting::STATUS_SUDAH, StudentSetting::STATUS_SELESAI], true)) {
                     GuidanceNote::create([
                         'student_ref' => $user->student_ref,
                         'dpa_id' => $dpa->id,
