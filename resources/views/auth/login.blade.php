@@ -283,7 +283,7 @@
             <div class="lg-ticket-box">
                 <div style="min-width:0;flex:1 1 170px;">
                     <p class="text-xs font-semibold text-ink">Mahasiswa baru?</p>
-                    <p class="text-xs text-ink-3" style="margin-top:2px;">Buat akun mandiri dan langsung masuk tanpa menunggu.</p>
+                    <p class="text-xs text-ink-3" style="margin-top:2px;">Buat akun mandiri. Akun aktif setelah disetujui Admin Sekretariat.</p>
                 </div>
                 <a href="{{ route('register') }}" class="btn btn-quiet btn-sm" style="white-space:nowrap;font-size:12px;min-height:34px;padding:0.3rem 0.85rem;">Daftar Mandiri &rarr;</a>
             </div>

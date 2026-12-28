@@ -191,7 +191,7 @@
 <section class="adm-hero" aria-label="Ringkasan akademik">
     <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;">
         <div>
-            <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">Dasboard Akademik</h1>
+            <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">Dasbor Akademik</h1>
             @if ((($aiHealth['status'] ?? 'ready') === 'degraded'))
                 <p class="mt-1 text-xs" style="color:var(--bad);">AI: Gagal {{ $aiHealth['consecutive_failures'] ?? 1 }}x (cadangan RiskModel)</p>
             @endif

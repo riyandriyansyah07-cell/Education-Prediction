@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\RiskResult;
 use App\Models\SkpiDocument;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,6 +75,22 @@ class SkpiDocumentTest extends TestCase
         $this->actingAs($dpa)->get(route('skpi.dokumen.show', $doc))->assertOk();
         $this->actingAs($admin)->get(route('skpi.dokumen.show', $doc))->assertOk();
         $this->actingAs($otherDpa)->get(route('skpi.dokumen.show', $doc))->assertForbidden();
+
+        // Bukti Sertifikat IT beserta tombol verifikasinya tampil di halaman detail DPA pembimbing
+        RiskResult::create([
+            'student_ref' => $student->student_ref,
+            'semester' => 7,
+            'level' => 'rendah',
+            'score' => 1.50,
+            'features' => ['attendance' => 95.0, 'ips' => 3.70, 'ipk' => 3.65, 'failed_ratio' => 0.0, 'ips_delta' => 0.0],
+            'factors' => [],
+            'suggestions' => ['Pertahankan performa.'],
+            'data_as_of' => now()->toDateString(),
+        ]);
+        $this->actingAs($dpa)->get(route('dpa.bimbingan.show', $student))
+            ->assertOk()
+            ->assertSee(route('skpi.dokumen.show', $doc), false)
+            ->assertSee(route('skpi.dokumen.verifikasi', $doc), false);
 
         // DPA pembimbing dapat memverifikasi
         $this->actingAs($dpa)->post(route('skpi.dokumen.verifikasi', $doc), [
