@@ -7,8 +7,6 @@ use App\Mail\ReminderMail;
 use App\Models\GuidanceNote;
 use App\Models\RiskResult;
 use App\Models\StudentSetting;
-use App\Services\AccessLogger;
-use App\Services\RiskService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,24 +39,6 @@ class PrivacyController extends Controller
             'settings' => StudentSetting::firstOrCreate(['student_ref' => $ref]),
             'guidanceNotes' => $guidanceNotes,
         ]);
-    }
-
-    /** Izin mengirim ringkasan angka akademik (tanpa nama dan NIM) ke layanan AI di luar server kampus. */
-    public function externalAi(Request $request, RiskService $risk): RedirectResponse
-    {
-        $user = $request->user();
-        $allowed = $request->boolean('allowed');
-        $settings = StudentSetting::firstOrCreate(['student_ref' => $user->student_ref]);
-
-        if ((bool) $settings->allow_external_ai !== $allowed) {
-            $settings->update(['allow_external_ai' => $allowed, 'external_ai_changed_at' => now()]);
-            AccessLogger::recordMany($user, [$user->student_ref], $allowed ? 'izin_ai_diberikan' : 'izin_ai_dicabut');
-            $risk->refresh($user->student_ref);
-        }
-
-        return redirect()->route('mhs.privasi')->with('status', $allowed
-            ? 'Izin disimpan. Hasil risiko berikutnya memakai analisis AI eksternal.'
-            : 'Izin dicabut. Risikomu kini dihitung dengan rumus di server aplikasi, tanpa AI eksternal.');
     }
 
     public function reminders(Request $request): RedirectResponse

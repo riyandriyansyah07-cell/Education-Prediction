@@ -30,10 +30,10 @@ class ChatbotTest extends TestCase
             ['name' => 'Dr. Hanafi Rahmat, M.Kom.', 'role' => User::ROLE_DPA, 'password' => 'rahasia123', 'is_active' => true]
         );
 
-        return $this->allowExternalAi(User::create([
+        return User::create([
             'name' => $name, 'username' => $nim, 'role' => User::ROLE_STUDENT, 'password' => 'rahasia123',
             'student_ref' => Pseudonym::ref($nim), 'dpa_id' => $dpa->id, 'is_active' => true,
-        ]));
+        ]);
     }
 
     private function withCourses(User $user): User

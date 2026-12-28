@@ -38,7 +38,7 @@
 
 <div>
     <h1 class="rise">Privasi &amp; izin</h1>
-    <p class="rise mt-1.5 text-sm text-ink-2" style="--i: 1">Lihat DPA pendampingmu, tentukan apakah AI eksternal boleh dipakai, dan atur cara sistem mengingatkanmu.</p>
+    <p class="rise mt-1.5 text-sm text-ink-2" style="--i: 1">Lihat DPA pendampingmu dan atur cara sistem mengingatkanmu.</p>
 </div>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-12" style="align-items:start;">
@@ -123,27 +123,11 @@
         @endif
 
         <p class="text-xs text-ink-3" style="margin:1.35rem 0 0;padding-top:1rem;border-top:1px solid var(--line);line-height:1.6;">
-            NIM disamarkan (HMAC-SHA256) &middot; AI eksternal hanya dengan izinmu &middot; File impor KHS tidak disimpan &middot; Bukti SKPI tersimpan privat
+            NIM disamarkan (HMAC-SHA256) &middot; Semester terbaru dinilai AI Gemini dari angka akademik tanpa nama dan NIM &middot; File impor KHS tidak disimpan &middot; Bukti SKPI tersimpan privat
         </p>
     </section>
 
     <div class="lg:col-span-5" style="display:flex;flex-direction:column;gap:1.5rem;">
-    <section class="bg-surface" style="padding:1.55rem 1.65rem;" aria-labelledby="izin-ai">
-        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:0.75rem;">
-            <h2 id="izin-ai" class="text-base font-semibold text-ink" style="margin:0;">Analisis AI eksternal</h2>
-            <span class="mono" style="font-size:12px;font-weight:700;color:{{ $settings->allow_external_ai ? 'var(--ok)' : 'var(--ink-3)' }};flex-shrink:0;">{{ $settings->allow_external_ai ? 'Diizinkan' : 'Tidak dipakai' }}</span>
-        </div>
-        <p class="text-xs text-ink-2" style="margin:0.55rem 0 0;line-height:1.65;">
-            Kalau diizinkan, ringkasan angka semester terbarumu (IPS, IPK, kehadiran, komponen nilai) dan pertanyaanmu ke asisten dikirim ke layanan AI di luar server aplikasi. Nama dan NIM tidak ikut dikirim.
-            Kalau tidak, risikomu dihitung dengan rumus di server ini dan asisten menjawab dengan aturan bawaan.
-        </p>
-        <form method="POST" action="{{ route('mhs.privasi.ai') }}" style="margin-top:0.95rem;">
-            @csrf
-            <input type="hidden" name="allowed" value="{{ $settings->allow_external_ai ? 0 : 1 }}">
-            <button type="submit" class="btn btn-quiet btn-sm" style="border-radius:9999px !important;">{{ $settings->allow_external_ai ? 'Cabut izin AI eksternal' : 'Izinkan AI eksternal' }}</button>
-        </form>
-    </section>
-
     <section class="bg-surface" style="padding:1.55rem 1.65rem;" aria-labelledby="pengingat">
         <h2 id="pengingat" class="text-base font-semibold text-ink" style="margin:0;">Pengingat risiko</h2>
         <p class="text-xs text-ink-3" style="margin:0.35rem 0 0;line-height:1.55;">Atur bagaimana sistem mengingatkan perubahan skor risiko atau kehadiran di bawah 75%.</p>

@@ -49,10 +49,10 @@ class DpaChatbotTest extends TestCase
 
     private function student(User $dpa, string $nim, string $name): User
     {
-        return $this->allowExternalAi(User::create([
+        return User::create([
             'name' => $name, 'username' => $nim, 'role' => User::ROLE_STUDENT, 'password' => 'rahasia123',
             'student_ref' => Pseudonym::ref($nim), 'dpa_id' => $dpa->id, 'is_active' => true,
-        ]));
+        ]);
     }
 
     private function course(User $s, int $semester, string $name, array $values): void

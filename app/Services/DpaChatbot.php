@@ -87,9 +87,6 @@ class DpaChatbot extends Chatbot
             ),
             'student_refs' => $focus->map(fn (array $r) => $r['student']->student_ref)->values()->all(),
             'summary_refs' => $refs,
-            // Daftar dan riwayat percakapan memuat semua mahasiswa sekaligus, jadi satu yang belum
-            // mengizinkan AI eksternal membuat jawaban disusun oleh aturan di server sendiri
-            'external_ai' => StudentSetting::whereIn('student_ref', $refs)->where('allow_external_ai', true)->count() === count($refs),
         ];
     }
 

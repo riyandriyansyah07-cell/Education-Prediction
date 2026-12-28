@@ -11,9 +11,8 @@ use Illuminate\Support\Collection;
 /**
  * Alur jawaban bersama untuk chatbot mahasiswa (AcademicChatbot) dan DPA (DpaChatbot):
  * 1. Pesan bernada menyakiti diri dijawab dengan pesan dukungan tetap, tanpa dikirim ke LLM.
- * 2. LLM (Gemini/DeepSeek) dengan data yang sudah disamarkan ChatMasker, hanya bila mahasiswanya
- *    mengizinkan AI eksternal di menu Privasi.
- * 3. Jawaban aturan bila izin belum ada, LLM tidak aktif, atau gagal, sehingga chatbot tetap menjawab.
+ * 2. LLM (Gemini/DeepSeek) dengan data yang sudah disamarkan ChatMasker.
+ * 3. Jawaban aturan bila LLM tidak aktif atau gagal, sehingga chatbot tetap menjawab.
  */
 abstract class Chatbot
 {
@@ -36,11 +35,11 @@ abstract class Chatbot
         }
 
         ['masker' => $masker, 'prompt' => $prompt, 'fallback' => $fallback, 'student_refs' => $refs,
-            'summary_refs' => $summaryRefs, 'external_ai' => $externalAi]
+            'summary_refs' => $summaryRefs]
             = $this->prepare($user, $message, $history, $studentId);
         $read = ['student_refs' => $refs, 'summary_refs' => $summaryRefs];
 
-        $answer = $externalAi ? $this->llm->chat($prompt, $this->conversation($history, $message, $masker)) : null;
+        $answer = $this->llm->chat($prompt, $this->conversation($history, $message, $masker));
         if ($answer !== null) {
             return ['content' => $masker->unmask($answer), 'source' => ChatMessage::SOURCE_AI] + $read;
         }
@@ -63,7 +62,7 @@ abstract class Chatbot
      * Kumpulkan data milik pengguna beserta penyamarnya.
      *
      * @param  Collection<int,ChatMessage>  $history
-     * @return array{masker:ChatMasker,prompt:string,fallback:Closure():string,student_refs:list<string>,summary_refs:list<string>,external_ai:bool}
+     * @return array{masker:ChatMasker,prompt:string,fallback:Closure():string,student_refs:list<string>,summary_refs:list<string>}
      */
     abstract protected function prepare(User $user, string $message, Collection $history, ?int $studentId): array;
 

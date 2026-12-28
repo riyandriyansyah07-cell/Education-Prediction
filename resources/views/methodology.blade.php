@@ -207,7 +207,7 @@
                 <span class="mt-badge">Human-in-the-Loop</span>
             </div>
             <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm text-ink-2">
-                <li>Bila mahasiswa mengizinkan AI eksternal di menu Privasi, semester terbaru dievaluasi dengan <strong>Gemini AI</strong> (Structured JSON Output, tanpa nama dan NIM) yang diperkuat <strong>guardrail anti-halusinasi</strong> (menyaring faktor yang bertentangan dengan angka KHS asli) serta cadangan otomatis ke rumus matematis <strong>RiskModel</strong>. Tanpa izin itu, seluruh perhitungan memakai rumus <strong>RiskModel</strong> di server aplikasi.</li>
+                <li>Semester terbaru dievaluasi otomatis dengan <strong>Gemini AI</strong> (Structured JSON Output, tanpa nama dan NIM) yang diperkuat <strong>guardrail anti-halusinasi</strong> (menyaring faktor yang bertentangan dengan angka KHS asli) serta cadangan otomatis ke rumus matematis <strong>RiskModel</strong>. Semester sebelumnya memakai rumus <strong>RiskModel</strong> di server aplikasi.</li>
                 <li>Peran khusus <strong>Validator AI</strong> membandingkan skor Gemini AI berdampingan dengan pembanding matematis <em>RiskModel</em> untuk mengaudit akurasi, mencatat koreksi, dan mengekspor laporan audit CSV.</li>
             </ul>
         </div>

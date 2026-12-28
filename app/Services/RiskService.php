@@ -176,8 +176,7 @@ class RiskService
         // Kirim juga ringkasan proyeksi per mata kuliah ke RiskEngine agar Gemini dapat mengevaluasinya
         $assessments = $this->engine->assessMany(
             array_values($features),
-            array_values($courseProjectionsBySem),
-            (bool) $settings->allow_external_ai
+            array_values($courseProjectionsBySem)
         );
 
         $latest = null;
@@ -210,7 +209,7 @@ class RiskService
             if (isset($assessment['suggestions']) && is_array($assessment['suggestions'])) {
                 $suggestions = $assessment['suggestions'];
                 $llmGenerated = (bool) ($assessment['llm_generated'] ?? false);
-            } elseif ($isLatestSemester && $settings->allow_external_ai) {
+            } elseif ($isLatestSemester) {
                 $advice = $this->llm->advise(
                     $assessment['level'],
                     (float) $assessment['score'],

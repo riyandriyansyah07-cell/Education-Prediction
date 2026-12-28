@@ -7,7 +7,6 @@ use App\Models\AccessLog;
 use App\Models\ChatMessage;
 use App\Models\DpaNotification;
 use App\Models\GuidanceNote;
-use App\Models\RiskResult;
 use App\Models\SkpiDocument;
 use App\Models\StudentSetting;
 use App\Models\User;
@@ -17,7 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/** Akses data: DPA mengikuti penetapan bimbingan, AI eksternal bersifat opt-in, dan setiap akses tercatat. */
+/** Akses data: DPA mengikuti penetapan bimbingan, semester terbaru otomatis dinilai AI tanpa identitas, dan setiap akses tercatat. */
 class DataAccessTest extends TestCase
 {
     use RefreshDatabase;
@@ -124,42 +123,38 @@ class DataAccessTest extends TestCase
         $this->actingAs($baru)->get(route('dpa.bimbingan.show', $this->student))->assertOk();
     }
 
-    public function test_data_tidak_dikirim_ke_ai_eksternal_tanpa_izin(): void
+    public function test_semester_terbaru_otomatis_dinilai_ai_tanpa_identitas(): void
     {
         $result = app(RiskService::class)->refresh($this->student->student_ref);
-        $this->assertFalse((bool) $result->llm_generated);
-        $this->actingAs($this->student)->postJson(route('mhs.chatbot.kirim'), ['message' => 'Kenapa risikoku tinggi?'])
-            ->assertOk()->assertJsonPath('reply.source', ChatMessage::SOURCE_RULE);
-        Http::assertNothingSent();
-
-        $this->post(route('mhs.privasi.ai'), ['allowed' => 1])->assertRedirect(route('mhs.privasi'));
-        $result = RiskResult::where('student_ref', $this->student->student_ref)->firstOrFail();
         $this->assertTrue((bool) $result->llm_generated);
         $this->assertSame(7.4, (float) $result->score);
-        Http::assertSent(fn ($r) => ! str_contains($r->body(), 'Mahasiswa Uji Akses') && ! str_contains($r->body(), '2399045101') && ! str_contains($r->body(), 'Big Data'));
 
-        $sent = count(Http::recorded());
-        $this->post(route('mhs.privasi.ai'), ['allowed' => 0]);
-        $this->assertFalse((bool) $result->fresh()->llm_generated);
-        $this->assertCount($sent, Http::recorded());
-        $this->assertSame(
-            ['izin_ai_diberikan', 'izin_ai_dicabut'],
-            AccessLog::where('action', 'like', 'izin_ai_%')->orderBy('id')->pluck('action')->all()
-        );
+        $this->actingAs($this->student)->postJson(route('mhs.chatbot.kirim'), ['message' => 'Kenapa risikoku tinggi?'])
+            ->assertOk()->assertJsonPath('reply.source', ChatMessage::SOURCE_AI);
+
+        $this->assertCount(2, Http::recorded());
+        foreach (Http::recorded() as [$request]) {
+            foreach (['Mahasiswa Uji Akses', '2399045101', 'Big Data', $this->student->student_ref] as $rahasia) {
+                $this->assertStringNotContainsString($rahasia, $request->body());
+            }
+        }
     }
 
-    public function test_asisten_dpa_memakai_aturan_bila_ada_bimbingan_yang_menolak_ai(): void
+    public function test_halaman_privasi_memberi_tahu_penilaian_ai_tanpa_tombol_izin(): void
     {
-        $this->allowExternalAi($this->student);
-        $menolak = $this->account(User::ROLE_STUDENT, '2399045102', 'Mahasiswa Menolak', $this->dpa);
+        $this->actingAs($this->student)->get(route('mhs.privasi'))->assertOk()
+            ->assertDontSee('Analisis AI eksternal')->assertDontSee('Izinkan AI eksternal')->assertDontSee('hanya dengan izinmu')
+            ->assertSee('Gemini')->assertSee('tanpa nama dan NIM');
+        $this->post('/mahasiswa/privasi/ai-eksternal', ['allowed' => 0])->assertNotFound();
+    }
+
+    public function test_asisten_dpa_otomatis_memakai_ai(): void
+    {
+        $this->account(User::ROLE_STUDENT, '2399045102', 'Mahasiswa Kedua', $this->dpa);
 
         $this->actingAs($this->dpa)->postJson(route('dpa.chatbot.kirim'), ['message' => 'Ringkas kondisi bimbingan saya'])
-            ->assertOk()->assertJsonPath('reply.source', ChatMessage::SOURCE_RULE);
-        Http::assertNothingSent();
-
-        $this->allowExternalAi($menolak);
-        $this->postJson(route('dpa.chatbot.kirim'), ['message' => 'Ringkas kondisi bimbingan saya'])
             ->assertOk()->assertJsonPath('reply.source', ChatMessage::SOURCE_AI);
+        Http::assertSent(fn ($r) => ! str_contains($r->body(), 'Mahasiswa Kedua') && ! str_contains($r->body(), '2399045102'));
     }
 
     public function test_dasbor_ekspor_dan_audit_tercatat_per_mahasiswa(): void

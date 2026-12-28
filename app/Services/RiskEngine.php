@@ -13,8 +13,8 @@ use Throwable;
  * Mendukung tiga mode melalui RISK_ENGINE di .env:
  * - "gemini" (AI Utama Rekomendasi): Gemini/LLM menilai 10 variabel inti & proyeksi semester terbaru
  *   untuk menentukan skor, level, faktor, kalimat penyemangat, dan saran via Structured JSON Output;
- *   otomatis jatuh ke model aturan PHP (RiskModel) bila mahasiswa belum mengizinkan AI eksternal,
- *   API Key kosong, atau timeout.
+ *   otomatis jatuh ke model aturan PHP (RiskModel) bila API Key kosong, Gemini
+ *   gagal, atau timeout.
  * - "http": Memanggil layanan model Python (Random Forest / XGBoost + SHAP).
  * - "rule": Menggunakan model aturan berbobot di PHP.
  */
@@ -32,7 +32,6 @@ class RiskEngine
     /**
      * @param  list<array<string,mixed>>  $featureSets
      * @param  list<list<array<string,mixed>>>  $courseProjectionsList
-     * @param  bool  $allowExternalAi  izin mahasiswa agar angkanya dikirim ke LLM di luar server ini
      * @return list<array{
      *   score:float,
      *   level:string,
@@ -44,7 +43,7 @@ class RiskEngine
      *   explanation_unavailable?:bool
      * }>
      */
-    public function assessMany(array $featureSets, array $courseProjectionsList = [], bool $allowExternalAi = false): array
+    public function assessMany(array $featureSets, array $courseProjectionsList = []): array
     {
         if ($featureSets === []) {
             return [];
@@ -59,7 +58,7 @@ class RiskEngine
             $latestFeatures = $featureSets[$lastIdx];
             $latestCourses = $courseProjectionsList[$lastIdx] ?? [];
 
-            $geminiResult = $allowExternalAi ? $this->llm->assessRisk($latestFeatures, $latestCourses) : null;
+            $geminiResult = $this->llm->assessRisk($latestFeatures, $latestCourses);
             if ($geminiResult !== null) {
                 $results[$lastIdx] = [
                     'score' => $geminiResult['score'],
@@ -89,9 +88,9 @@ class RiskEngine
         return $this->rule($featureSets);
     }
 
-    public function assess(array $features, array $courseProjections = [], bool $allowExternalAi = false): array
+    public function assess(array $features, array $courseProjections = []): array
     {
-        return $this->assessMany([$features], [$courseProjections], $allowExternalAi)[0];
+        return $this->assessMany([$features], [$courseProjections])[0];
     }
 
     private function rule(array $featureSets): array

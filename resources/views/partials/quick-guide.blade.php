@@ -4,7 +4,7 @@
         $user->isStudent() => [
             ['mhs.impor', 'Impor data', 'Unggah KHS berbentuk CSV, XLSX, atau PDF. Skor langsung dihitung.'],
             ['mhs.ringkasan', 'Ringkasan risiko', 'Baca skor, penyebabnya, dan nilai UAS minimal tiap mata kuliah.'],
-            ['mhs.privasi', 'Privasi & izin', 'Lihat DPA-mu, pilih izin AI eksternal, dan nyalakan pengingat.'],
+            ['mhs.privasi', 'Privasi & izin', 'Lihat DPA-mu dan nyalakan pengingat.'],
             ['mhs.pengayaan', 'Pengayaan & SKPI', 'Catat 20 SKS pengayaan dan unggah 4 bukti SKPI.'],
         ],
         $user->isDpa() => [
