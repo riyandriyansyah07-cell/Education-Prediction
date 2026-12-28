@@ -195,7 +195,9 @@
                     </div>
                 </div>
 
-                <button type="submit" class="rg-submit" style="margin-top:0.35rem;">
+                <p class="text-xs text-ink-2" style="margin:0.35rem 0 0;line-height:1.55;">Dengan mendaftar, kamu setuju angka akademikmu dinilai AI Gemini tanpa nama dan NIM.</p>
+
+                <button type="submit" class="rg-submit">
                     <span>Daftar &amp; Ajukan Aktivasi</span>
                     <span class="rg-submit-circle" aria-hidden="true">
                         <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14L14 6M8 6h6v6"/></svg>

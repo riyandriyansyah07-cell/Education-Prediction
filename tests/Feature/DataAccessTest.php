@@ -148,6 +148,12 @@ class DataAccessTest extends TestCase
         $this->post('/mahasiswa/privasi/ai-eksternal', ['allowed' => 0])->assertNotFound();
     }
 
+    public function test_halaman_daftar_memuat_persetujuan_penilaian_ai(): void
+    {
+        $this->get(route('register'))->assertOk()
+            ->assertSee('Dengan mendaftar, kamu setuju angka akademikmu dinilai AI Gemini tanpa nama dan NIM.');
+    }
+
     public function test_asisten_dpa_otomatis_memakai_ai(): void
     {
         $this->account(User::ROLE_STUDENT, '2399045102', 'Mahasiswa Kedua', $this->dpa);

@@ -63,7 +63,7 @@ GitHub Actions (`.github/workflows/ci.yml`) menjalankan keempatnya pada setiap p
 ## Catatan Keamanan & Privasi
 
 - **Akses DPA.** DPA otomatis bisa membuka data mahasiswa yang ditetapkan Admin sebagai bimbingannya. Setiap pembukaan tercatat di **Catatan akses** milik mahasiswa.
-- **AI eksternal (selalu aktif).** Semester terbaru dan jawaban chatbot otomatis diproses Gemini/DeepSeek, tanpa pilihan izin per mahasiswa. Yang dikirim adalah angka akademik dan teks pertanyaan yang sudah disamarkan. Bila AI gagal, skor dan jawaban memakai rumus di server. Untuk mematikannya bagi semua pengguna, isi `LLM_PROVIDER=none`. Data ini tetap data pribadi yang disamarkan (pseudonim), bukan data anonim.
+- **AI eksternal (selalu aktif).** Semester terbaru dan jawaban chatbot otomatis diproses Gemini/DeepSeek, tanpa pilihan izin per mahasiswa. Pendaftar baru menyetujuinya lewat kalimat di halaman Daftar. Yang dikirim adalah angka akademik dan teks pertanyaan yang sudah disamarkan. Bila AI gagal, skor dan jawaban memakai rumus di server. Untuk mematikannya bagi semua pengguna, isi `LLM_PROVIDER=none`. Data ini tetap data pribadi yang disamarkan (pseudonim), bukan data anonim.
 - **Catatan akses.** Setiap pembukaan daftar, detail, rekap admin, ekspor, verifikasi SKPI, audit validator, dan asisten bimbingan dicatat satu baris per mahasiswa. Mahasiswa melihatnya di **Catatan akses**.
 
 - Hak akses diverifikasi di server pada setiap permintaan (`EnsureRole` dan pemeriksaan kepemilikan DPA/mahasiswa).
