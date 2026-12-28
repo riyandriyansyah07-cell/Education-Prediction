@@ -250,10 +250,10 @@
     </div>
 
     <div class="adm-kpi">
-        <p class="text-xs font-medium text-ink-3">Terhubung ke DPA</p>
+        <p class="text-xs font-medium text-ink-3">Izin DPA Aktif</p>
         <p class="mono text-3xl font-semibold leading-none text-ink">{{ $totals['students_consented'] }} <span class="text-sm font-normal text-ink-3">/ {{ $totals['students'] }}</span></p>
         <p class="text-xs text-ink-2">
-            {{ $consentPct }}% punya DPA &middot;
+            {{ $consentPct }}% memberi izin &middot;
             <a href="{{ route('admin.tiket') }}" class="text-accent font-medium hover:underline">{{ $totals['pending_tickets'] }} tiket baru</a>
         </p>
     </div>
@@ -906,7 +906,7 @@
                             </td>
                             <td>
                                 <p>{{ $stu->dpa?->name ?? 'Belum ditetapkan' }}</p>
-                                <p class="text-ink-3">{{ $row['consent_granted'] ? 'Akses DPA aktif' : 'Menunggu penetapan DPA' }}</p>
+                                <p class="text-ink-3">{{ $row['consent_granted'] ? 'Izin DPA aktif' : ($stu->dpa ? 'Belum memberi izin' : 'Menunggu penetapan DPA') }}</p>
                             </td>
                             <td style="white-space:nowrap;">
                                 @if ($row['level'] === 'belum')

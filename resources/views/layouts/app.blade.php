@@ -7,7 +7,7 @@
             ['mhs.ringkasan', 'Ringkasan risiko', 'chart-line-up'],
             ['mhs.impor', 'Impor data', 'upload-simple'],
             ['mhs.riwayat', 'Riwayat semester', 'clock-counter-clockwise'],
-            ['mhs.privasi', 'Privasi & pengingat', 'shield-check'],
+            ['mhs.privasi', 'Privasi & izin', 'shield-check'],
             ['mhs.pengayaan', 'Pengayaan & SKPI', 'graduation-cap'],
             ['mhs.catatan', 'Catatan akses', 'eye'],
         ],
@@ -114,34 +114,17 @@
             @include('partials.flash')
 
             @if ($user->onboarding_seen_at === null)
-                <div class="no-print" style="margin-bottom: 1.5rem; padding: 0.95rem 1.2rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
-                    <div style="display: flex; align-items: flex-start; gap: 0.85rem; flex: 1; min-width: 220px;">
-                        <span style="width: 34px; height: 34px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;">
-                            <x-icon name="info" />
-                        </span>
-                        <div style="min-width: 0;">
-                            <p class="text-sm font-semibold text-ink" style="margin: 0;">Selamat datang di Cegah Sebelum Terlambat, {{ $user->name }}!</p>
-                            <p class="text-xs text-ink-2" style="margin: 0.3rem 0 0; line-height: 1.55;">
-                                @if ($user->isStudent())
-                                    Mulai dengan mengimpor KHS (CSV, XLSX, atau PDF) di menu <strong>Impor data</strong>, pantau target UAS minimal di <strong>Ringkasan risiko</strong>, dan catat progres 20 SKS serta 4 syarat SKPI di <strong>Pengayaan &amp; SKPI</strong>.
-                                @elseif ($user->isDpa())
-                                    Pantau perkembangan risiko mahasiswa bimbingan Anda pada menu <strong>Mahasiswa bimbingan</strong>, lalu catat hasil konsultasi dan tindak lanjut secara berkala.
-                                @elseif ($user->isValidator())
-                                    Periksa kesesuaian hasil evaluasi AI Gemini terhadap perhitungan matematis pada menu <strong>Audit &amp; Validasi AI</strong>, lalu simpan verifikasi dan unduh laporan akurasi CSV.
-                                @else
-                                    Pantau ringkasan keseluruhan di <strong>Dasbor ringkasan</strong>, kelola akun dan <strong>Tiket pengajuan akun</strong>, unggah data historis, serta latih dan aktifkan model prediksi dari panel ini.
-                                @endif
-                            </p>
-                        </div>
-                    </div>
-                    <form method="POST" action="{{ route('onboarding.dismiss') }}" style="flex-shrink: 0;">
-                        @csrf
-                        <button type="submit" class="btn btn-quiet btn-sm" style="white-space: nowrap;">Mengerti, sembunyikan</button>
-                    </form>
-                </div>
+                @include('partials.quick-guide')
             @endif
 
             @yield('content')
+
+            @if ($user->onboarding_seen_at !== null)
+                <form method="POST" action="{{ route('onboarding.reopen') }}" class="no-print mt-10 text-xs text-ink-3">
+                    @csrf
+                    Lupa caranya? <button type="submit" class="underline text-ink-2" style="min-height:24px;cursor:pointer;">Buka panduan singkat</button>
+                </form>
+            @endif
         </div>
     </main>
 

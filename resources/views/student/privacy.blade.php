@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Privasi dan pengingat')
+@section('title', 'Privasi dan izin')
 
 @section('content')
 <style>
@@ -37,8 +37,8 @@
 </style>
 
 <div>
-    <h1 class="rise">Privasi &amp; pengingat</h1>
-    <p class="rise mt-1.5 text-sm text-ink-2" style="--i: 1">Informasi Dosen Pembimbing Akademik (DPA) dan preferensi notifikasi pengingat.</p>
+    <h1 class="rise">Privasi &amp; izin</h1>
+    <p class="rise mt-1.5 text-sm text-ink-2" style="--i: 1">Tentukan siapa yang boleh melihat hasil risikomu, apakah AI eksternal boleh dipakai, dan cara sistem mengingatkanmu.</p>
 </div>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-12" style="align-items:start;">
@@ -65,10 +65,25 @@
                         </p>
                     </div>
 
-                    <span class="mono" style="font-size:12px;font-weight:700;color:var(--ok);flex-shrink:0;">
-                        Aktif
+                    <span class="mono" style="font-size:12px;font-weight:700;color:{{ $consent?->granted ? 'var(--ok)' : 'var(--ink-3)' }};flex-shrink:0;">
+                        {{ $consent?->granted ? 'Izin aktif' : 'Belum diizinkan' }}
                     </span>
                 </div>
+
+                <form method="POST" action="{{ route('mhs.privasi.izin') }}" style="margin-top:0.95rem;padding-top:0.95rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.7rem;">
+                    @csrf
+                    <input type="hidden" name="granted" value="{{ $consent?->granted ? 0 : 1 }}">
+                    <p class="text-xs text-ink-2" style="margin:0;max-width:38ch;line-height:1.55;">
+                        @if ($consent?->granted)
+                            DPA bisa melihat hasilmu sejak {{ $consent->changed_at->translatedFormat('j M Y, H:i') }}. Kamu bisa mencabutnya kapan saja.
+                        @elseif ($consent)
+                            Izin dicabut {{ $consent->changed_at->translatedFormat('j M Y, H:i') }}. DPA tidak bisa membuka datamu.
+                        @else
+                            DPA belum bisa membuka datamu. Berikan izin kalau kamu ingin didampingi.
+                        @endif
+                    </p>
+                    <button type="submit" class="btn {{ $consent?->granted ? 'btn-quiet' : 'btn-primary' }} btn-sm" style="border-radius:9999px !important;">{{ $consent?->granted ? 'Cabut izin' : 'Berikan izin' }}</button>
+                </form>
 
                 @if ($dpa->email)
                     <div style="margin-top:0.9rem;">
@@ -83,7 +98,7 @@
 
             <div class="priv-info-grid text-xs text-ink-2">
                 <div>
-                    <p class="font-semibold text-ink" style="margin:0;">Terlihat oleh DPA</p>
+                    <p class="font-semibold text-ink" style="margin:0;">Terlihat oleh DPA setelah diizinkan</p>
                     <p style="margin:0.4rem 0 0;line-height:1.65;">Nama, NIM, skor risiko, faktor utama, serta progres 20 SKS pengayaan &amp; bukti 4 syarat SKPI.</p>
                 </div>
                 <div>
@@ -119,11 +134,28 @@
         @endif
 
         <p class="text-xs text-ink-3" style="margin:1.35rem 0 0;padding-top:1rem;border-top:1px solid var(--line);line-height:1.6;">
-            NIM disamarkan (HMAC-SHA256) &middot; Zero-PII ke API AI &middot; File impor KHS tidak disimpan &middot; Bukti SKPI tersimpan privat
+            NIM disamarkan (HMAC-SHA256) &middot; AI eksternal hanya dengan izinmu &middot; File impor KHS tidak disimpan &middot; Bukti SKPI tersimpan privat
         </p>
     </section>
 
-    <section class="bg-surface lg:col-span-5" style="padding:1.55rem 1.65rem;" aria-labelledby="pengingat">
+    <div class="lg:col-span-5" style="display:flex;flex-direction:column;gap:1.5rem;">
+    <section class="bg-surface" style="padding:1.55rem 1.65rem;" aria-labelledby="izin-ai">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:0.75rem;">
+            <h2 id="izin-ai" class="text-base font-semibold text-ink" style="margin:0;">Analisis AI eksternal</h2>
+            <span class="mono" style="font-size:12px;font-weight:700;color:{{ $settings->allow_external_ai ? 'var(--ok)' : 'var(--ink-3)' }};flex-shrink:0;">{{ $settings->allow_external_ai ? 'Diizinkan' : 'Tidak dipakai' }}</span>
+        </div>
+        <p class="text-xs text-ink-2" style="margin:0.55rem 0 0;line-height:1.65;">
+            Kalau diizinkan, ringkasan angka semester terbarumu (IPS, IPK, kehadiran, komponen nilai) dan pertanyaanmu ke asisten dikirim ke layanan AI di luar server aplikasi. Nama dan NIM tidak ikut dikirim.
+            Kalau tidak, risikomu dihitung dengan rumus di server ini dan asisten menjawab dengan aturan bawaan.
+        </p>
+        <form method="POST" action="{{ route('mhs.privasi.ai') }}" style="margin-top:0.95rem;">
+            @csrf
+            <input type="hidden" name="allowed" value="{{ $settings->allow_external_ai ? 0 : 1 }}">
+            <button type="submit" class="btn btn-quiet btn-sm" style="border-radius:9999px !important;">{{ $settings->allow_external_ai ? 'Cabut izin AI eksternal' : 'Izinkan AI eksternal' }}</button>
+        </form>
+    </section>
+
+    <section class="bg-surface" style="padding:1.55rem 1.65rem;" aria-labelledby="pengingat">
         <h2 id="pengingat" class="text-base font-semibold text-ink" style="margin:0;">Pengingat risiko</h2>
         <p class="text-xs text-ink-3" style="margin:0.35rem 0 0;line-height:1.55;">Atur bagaimana sistem mengingatkan perubahan skor risiko atau kehadiran di bawah 75%.</p>
 
@@ -147,5 +179,6 @@
             </div>
         </form>
     </section>
+    </div>
 </div>
 @endsection

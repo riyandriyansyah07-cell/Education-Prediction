@@ -4,7 +4,7 @@
 
 @section('content')
 <h1 class="rise text-3xl sm:text-4xl">Catatan akses</h1>
-<p class="rise mt-2 max-w-[62ch] text-ink-2" style="--i: 1">Catatan audit siapa membuka atau memperbarui data risiko mahasiswa mana. NIM ditampilkan untuk keterlacakan audit, sementara layanan ML dan LLM tetap tidak pernah menerima NIM.</p>
+<p class="rise mt-2 max-w-[62ch] text-ink-2" style="--i: 1">Catatan audit siapa membuka atau memperbarui data risiko mahasiswa mana. NIM ditampilkan untuk keterlacakan audit, sementara layanan ML dan LLM tetap tidak pernah menerima NIM. Membuka daftar, rekap, atau ekspor dicatat satu baris untuk tiap mahasiswa yang datanya tampil; aksi yang sama dalam 5 menit dicatat sekali.</p>
 
 @if ($logs->isEmpty())
     <p class="mt-10 text-ink-2">Belum ada catatan.</p>

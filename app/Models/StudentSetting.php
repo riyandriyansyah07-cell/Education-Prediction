@@ -51,6 +51,8 @@ class StudentSetting extends Model
         return [
             'remind_in_app' => 'boolean',
             'remind_email' => 'boolean',
+            'allow_external_ai' => 'boolean',
+            'external_ai_changed_at' => 'datetime',
             'last_guidance_at' => 'date',
             'dpa_confirmed_tasks' => 'boolean',
             'skpi_toefl_score' => 'integer',

@@ -78,20 +78,21 @@ class DatabaseSeeder extends Seeder
 
         $this->seedModel($admin->id);
 
+        // Nama dan NIM di bawah ini fiktif.
         // Profil mahasiswa: [nama, NIM, DPA, kehadiran, IPS, peluang gagal, tren, izin, status_tindak_lanjut, keaktifan]
         $students = [
-            ['Riyan Adriyansyah', '2303045009', $dpaA, 90, 3.45, 0.00, 0.10, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_AKTIF],
-            ['Nadia Putri Maharani', '2303045012', $dpaA, 94, 3.62, 0.00, 0.05, true, StudentSetting::STATUS_SELESAI, StudentSetting::ACTIVITY_AKTIF],
-            ['Bagas Setiawan', '2303045018', $dpaA, 71, 2.20, 0.30, -0.35, true, StudentSetting::STATUS_DIJADWALKAN, StudentSetting::ACTIVITY_KURANG],
-            ['Salsabila Nurfadilah', '2303045021', $dpaA, 83, 2.70, 0.08, -0.10, true, StudentSetting::STATUS_SUDAH, StudentSetting::ACTIVITY_CUKUP],
-            ['Farhan Dwi Prakoso', '2303045025', $dpaA, 64, 1.85, 0.45, -0.55, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_KURANG],
-            ['Citra Anjani Lestari', '2303045027', $dpaA, 88, 3.10, 0.00, 0.05, false, StudentSetting::STATUS_BELUM, null],
-            ['Muhammad Rafa Kuswanto', '2303045029', $dpaA, 80, 2.55, 0.12, -0.20, false, StudentSetting::STATUS_BELUM, null],
-            ['Yobi Fazri Rinandi', '2303045007', $dpaB, 91, 3.30, 0.00, 0.15, true, StudentSetting::STATUS_SUDAH, StudentSetting::ACTIVITY_AKTIF],
-            ['Aulia Rahmawati', '2303045033', $dpaB, 76, 2.35, 0.20, -0.25, true, StudentSetting::STATUS_DIJADWALKAN, StudentSetting::ACTIVITY_CUKUP],
-            ['Dimas Aryo Pamungkas', '2303045036', $dpaB, 86, 2.95, 0.04, 0.00, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_AKTIF],
-            ['Keisha Zahra Amelia', '2303045040', $dpaB, 69, 2.05, 0.35, -0.45, false, StudentSetting::STATUS_BELUM, null],
-            ['Reza Fadillah', '2303045044', $dpaB, 92, 3.50, 0.00, 0.20, true, StudentSetting::STATUS_SELESAI, StudentSetting::ACTIVITY_AKTIF],
+            ['Raka Pratama Contoh', '2399045009', $dpaA, 90, 3.45, 0.00, 0.10, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_AKTIF],
+            ['Nadia Putri Maharani', '2399045012', $dpaA, 94, 3.62, 0.00, 0.05, true, StudentSetting::STATUS_SELESAI, StudentSetting::ACTIVITY_AKTIF],
+            ['Bagas Setiawan', '2399045018', $dpaA, 71, 2.20, 0.30, -0.35, true, StudentSetting::STATUS_DIJADWALKAN, StudentSetting::ACTIVITY_KURANG],
+            ['Salsabila Nurfadilah', '2399045021', $dpaA, 83, 2.70, 0.08, -0.10, true, StudentSetting::STATUS_SUDAH, StudentSetting::ACTIVITY_CUKUP],
+            ['Farhan Dwi Prakoso', '2399045025', $dpaA, 64, 1.85, 0.45, -0.55, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_KURANG],
+            ['Citra Anjani Lestari', '2399045027', $dpaA, 88, 3.10, 0.00, 0.05, false, StudentSetting::STATUS_BELUM, null],
+            ['Galih Ramadhan Contoh', '2399045029', $dpaA, 80, 2.55, 0.12, -0.20, false, StudentSetting::STATUS_BELUM, null],
+            ['Yusuf Hidayat Contoh', '2399045007', $dpaB, 91, 3.30, 0.00, 0.15, true, StudentSetting::STATUS_SUDAH, StudentSetting::ACTIVITY_AKTIF],
+            ['Aulia Rahmawati', '2399045033', $dpaB, 76, 2.35, 0.20, -0.25, true, StudentSetting::STATUS_DIJADWALKAN, StudentSetting::ACTIVITY_CUKUP],
+            ['Dimas Aryo Pamungkas', '2399045036', $dpaB, 86, 2.95, 0.04, 0.00, true, StudentSetting::STATUS_BELUM, StudentSetting::ACTIVITY_AKTIF],
+            ['Keisha Zahra Amelia', '2399045040', $dpaB, 69, 2.05, 0.35, -0.45, false, StudentSetting::STATUS_BELUM, null],
+            ['Reza Fadillah', '2399045044', $dpaB, 92, 3.50, 0.00, 0.20, true, StudentSetting::STATUS_SELESAI, StudentSetting::ACTIVITY_AKTIF],
         ];
 
         foreach ($students as $i => [$name, $nim, $dpa, $attendance, $ips, $failRate, $trend, $consent, $followUp, $activity]) {
@@ -123,7 +124,7 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
 
-            // Akun demo mahasiswa pertama (Riyan) dimulai kosong agar alur impor bisa langsung dicoba
+            // Akun demo mahasiswa pertama dimulai kosong agar alur impor bisa langsung dicoba
             if ($i !== 0) {
                 $this->seedAcademic($user->student_ref, $attendance, $ips, $failRate, $trend);
 

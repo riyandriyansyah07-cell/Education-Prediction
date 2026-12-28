@@ -65,7 +65,7 @@
                         <tr>
                             <td colspan="8" style="padding-top:0;">
                                 <details class="text-xs">
-                                    <summary class="cursor-pointer text-accent hover:underline">Matriks kebingungan{{ isset($v->metrics['baseline']) ? ' &amp; pembanding aturan' : '' }}</summary>
+                                    <summary class="cursor-pointer text-accent hover:underline">Matriks kebingungan{{ isset($v->metrics['baseline']) ? ' & pembanding aturan' : '' }}</summary>
                                     @if (isset($v->metrics['baseline']))
                                         <p class="mt-2 text-ink-2">Aturan (data uji sama): F1 <span class="mono">{{ \App\Support\Fmt::num($v->metrics['baseline']['macro_f1'], 3) }}</span> · Recall T <span class="mono">{{ \App\Support\Fmt::num($v->metrics['baseline']['recall_high'], 3) }}</span></p>
                                     @endif

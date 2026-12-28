@@ -74,6 +74,22 @@ class BugfixVerificationTest extends TestCase
         $this->assertSame(100.0, $checked['records'][2]['attendance']);
     }
 
+    public function test_bug01_impor_berkas_dengan_spasi_tak_pecah_dan_kata_persen(): void
+    {
+        [$student] = $this->seedBase();
+        $header = "semester,kode_mk,nama_mk,sks,nilai,kehadiran_persen\n";
+
+        $this->actingAs($student)->post(route('mhs.impor.store'), ['file' => UploadedFile::fake()->createWithContent(
+            'spasi.csv',
+            $header."5,IF501,Big Data,3,A,92 persen\n5,IF502,Keamanan Informasi,3,B,\"93,5\u{00A0}%\"\n5,IF503,Pemrograman Lanjut,3,A\u{00A0},88\u{202F}%\n"
+        )])->assertSessionHasNoErrors()->assertSessionMissing('import_errors');
+        $this->assertSame([92.0, 93.5, 88.0], AcademicRecord::orderBy('course_code')->pluck('attendance')->map(fn ($v) => (float) $v)->all());
+
+        // Nilai yang tetap tidak dikenal ditampilkan apa adanya supaya mudah dicari di berkas
+        $this->post(route('mhs.impor.store'), ['file' => UploadedFile::fake()->createWithContent('salah.csv', $header."6,IF601,Data Mining,3,A,hadir semua\n")]);
+        $this->assertStringContainsString('Kehadiran "hadir semua" tidak dikenal', session('import_errors')[0]['message']);
+    }
+
     public function test_bug02_reset_email_mengganti_email_dummy_dan_bisa_kirim_ulang(): void
     {
         Mail::fake();

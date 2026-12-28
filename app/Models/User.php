@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -89,5 +90,18 @@ class User extends Authenticatable
         $parts = preg_split('/\s+/', trim($this->name));
 
         return mb_strtoupper(mb_substr($parts[0] ?? '', 0, 1).mb_substr($parts[1] ?? '', 0, 1));
+    }
+
+    /**
+     * Mahasiswa bimbingan yang sudah memberi izin kepada DPA ini. Penetapan DPA saja belum membuka data:
+     * setiap halaman, notifikasi, dan asisten milik DPA wajib melewati saringan ini.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeConsentedTo(Builder $query, self $dpa): void
+    {
+        $query->where('users.dpa_id', $dpa->id)
+            ->where('users.role', self::ROLE_STUDENT)
+            ->whereIn('users.student_ref', Consent::where('dpa_id', $dpa->id)->where('granted', true)->select('student_ref'));
     }
 }

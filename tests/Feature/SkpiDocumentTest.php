@@ -52,6 +52,8 @@ class SkpiDocumentTest extends TestCase
             'is_active' => true,
         ]);
 
+        $this->grantDpaConsent($student);
+
         $pdf = UploadedFile::fake()->create('sertifikat-it.pdf', 120, 'application/pdf');
 
         $this->actingAs($student)->post(route('mhs.pengayaan.skpi'), [

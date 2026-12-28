@@ -30,4 +30,31 @@ class AccessLogger
             ]);
         }
     }
+
+    /**
+     * Catat satu aksi yang menampilkan data banyak mahasiswa sekaligus (daftar, rekap, ekspor).
+     * Tiap mahasiswa mendapat barisnya sendiri supaya aksi itu terlihat di Catatan akses miliknya.
+     *
+     * @param  iterable<string|null>  $studentRefs
+     */
+    public static function recordMany(User $actor, iterable $studentRefs, string $action): void
+    {
+        $refs = collect($studentRefs)->filter()->unique()->values();
+
+        foreach ($refs->chunk(500) as $chunk) {
+            $recent = AccessLog::where('actor_id', $actor->id)
+                ->where('action', $action)
+                ->where('created_at', '>=', now()->subMinutes(5))
+                ->whereIn('student_ref', $chunk)
+                ->pluck('student_ref');
+
+            AccessLog::insert($chunk->diff($recent)->map(fn (string $ref) => [
+                'actor_id' => $actor->id,
+                'actor_role' => $actor->role,
+                'student_ref' => $ref,
+                'action' => $action,
+                'created_at' => now(),
+            ])->values()->all());
+        }
+    }
 }

@@ -72,7 +72,7 @@ class EarlyWarningTest extends TestCase
         $this->actingAs($dpa)->get(route('admin.model'))->assertForbidden();
     }
 
-    public function test_impor_menghitung_risiko_dan_dpa_resmi_otomatis_melihat_bimbingannya(): void
+    public function test_impor_menghitung_risiko_dan_dpa_hanya_melihat_yang_menyetujui(): void
     {
         $this->ruleVersion();
         [$student, $dpa] = $this->users();
@@ -91,12 +91,20 @@ class EarlyWarningTest extends TestCase
         $this->assertSame('tinggi', $result->level);
         $this->assertNotNull($result->model_version_id);
 
-        // DPA resmi langsung dapat melihat bimbingannya secara otomatis
+        // Penetapan DPA saja belum membuka data
+        $this->actingAs($dpa)->get(route('dpa.bimbingan.show', $student))->assertForbidden();
+        $this->actingAs($dpa)->get(route('dpa.bimbingan'))->assertOk()->assertDontSee('Mahasiswa Uji');
+
+        $this->actingAs($student)->post(route('mhs.privasi.izin'), ['granted' => 1])->assertRedirect(route('mhs.privasi'));
         $this->actingAs($dpa)->get(route('dpa.bimbingan.show', $student))->assertOk();
         $this->actingAs($dpa)->get(route('dpa.bimbingan'))->assertOk()->assertSee('Mahasiswa Uji');
 
         // DPA lain yang tidak ditetapkan tetap diblokir
         $this->actingAs($otherDpa)->get(route('dpa.bimbingan.show', $student))->assertForbidden();
+
+        $this->actingAs($student)->post(route('mhs.privasi.izin'), ['granted' => 0]);
+        $this->actingAs($dpa)->get(route('dpa.bimbingan.show', $student))->assertForbidden();
+        $this->assertSame(1, Consent::where('granted', false)->count());
     }
 
     public function test_impor_tidak_valid_tidak_menyimpan_apa_pun(): void
@@ -161,6 +169,19 @@ class EarlyWarningTest extends TestCase
         $this->assertSame($rule->id, $out['model_version_id']);
         $this->assertSame('tinggi', $out['level']);
         $this->assertNotEmpty($out['factors']);
+    }
+
+    public function test_cadangan_tidak_memakai_ambang_model_ml_bila_versi_aturan_belum_ada(): void
+    {
+        config(['risk.engine' => 'http']);
+        $this->mlVersion()->update(['params' => ['sedang' => 2.25, 'tinggi' => 9.75, 'engine' => 'ml', 'artifact' => 'ml-uji']]);
+        Http::fake(['*' => Http::response('gagal', 500)]);
+
+        $out = app(RiskEngine::class)->assess(self::RISKY);
+
+        $this->assertLessThan(9.75, $out['score']);
+        $this->assertSame('tinggi', $out['level'], 'Skor model aturan dinilai dengan ambang resmi 5,0, bukan ambang model ML.');
+        $this->assertNull($out['model_version_id']);
     }
 
     public function test_pencarian_akun_dpa_nonaktif_email_kosong_dan_validasi_dpa(): void

@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Mail\ReminderMail;
+use App\Models\ChatMessage;
 use App\Models\Consent;
+use App\Models\DpaNotification;
 use App\Models\GuidanceNote;
 use App\Models\RiskResult;
 use App\Models\StudentSetting;
+use App\Services\AccessLogger;
+use App\Services\RiskService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -47,8 +52,52 @@ class PrivacyController extends Controller
 
     public function consent(Request $request): RedirectResponse
     {
-        return redirect()->route('mhs.privasi')
-            ->with('status', 'Akses pendampingan DPA resmi aktif otomatis sesuai kebijakan akademik FTII UHAMKA.');
+        $user = $request->user();
+        abort_unless($user->dpa_id, 422, 'Belum ada DPA yang ditetapkan untukmu.');
+
+        $granted = $request->boolean('granted');
+        $ref = $user->student_ref;
+
+        DB::transaction(function () use ($user, $ref, $granted) {
+            $before = Consent::where('student_ref', $ref)->where('dpa_id', $user->dpa_id)->first();
+            if (($before?->granted ?? false) === $granted) {
+                return;
+            }
+
+            Consent::updateOrCreate(
+                ['student_ref' => $ref, 'dpa_id' => $user->dpa_id],
+                ['granted' => $granted, 'changed_at' => now()]
+            );
+            AccessLogger::recordMany($user, [$ref], $granted ? 'izin_dpa_diberikan' : 'izin_dpa_dicabut');
+
+            if (! $granted) {
+                // Salinan di sisi DPA (pemberitahuan dan percakapan asisten) bisa memuat nama dan skor mahasiswa ini
+                DpaNotification::where('student_ref', $ref)->where('dpa_id', $user->dpa_id)->delete();
+                ChatMessage::where('dpa_id', $user->dpa_id)->delete();
+            }
+        });
+
+        return redirect()->route('mhs.privasi')->with('status', $granted
+            ? 'Izin disimpan. DPA kini bisa melihat hasil risikomu.'
+            : 'Izin dicabut. DPA langsung tidak bisa melihat hasilmu lagi.');
+    }
+
+    /** Izin mengirim ringkasan angka akademik (tanpa nama dan NIM) ke layanan AI di luar server kampus. */
+    public function externalAi(Request $request, RiskService $risk): RedirectResponse
+    {
+        $user = $request->user();
+        $allowed = $request->boolean('allowed');
+        $settings = StudentSetting::firstOrCreate(['student_ref' => $user->student_ref]);
+
+        if ((bool) $settings->allow_external_ai !== $allowed) {
+            $settings->update(['allow_external_ai' => $allowed, 'external_ai_changed_at' => now()]);
+            AccessLogger::recordMany($user, [$user->student_ref], $allowed ? 'izin_ai_diberikan' : 'izin_ai_dicabut');
+            $risk->refresh($user->student_ref);
+        }
+
+        return redirect()->route('mhs.privasi')->with('status', $allowed
+            ? 'Izin disimpan. Hasil risiko berikutnya memakai analisis AI eksternal.'
+            : 'Izin dicabut. Risikomu kini dihitung dengan rumus di server aplikasi, tanpa AI eksternal.');
     }
 
     public function reminders(Request $request): RedirectResponse
