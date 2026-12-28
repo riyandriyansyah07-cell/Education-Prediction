@@ -109,9 +109,18 @@ class DataAccessTest extends TestCase
     public function test_akses_berpindah_saat_dpa_diganti(): void
     {
         $baru = $this->account(User::ROLE_DPA, 'dpa-baru', 'Dosen Baru');
-        $this->student->update(['dpa_id' => $baru->id]);
+        app(RiskService::class)->refresh($this->student->student_ref);
+        $this->actingAs($this->dpa)->postJson(route('dpa.chatbot.kirim'), ['message' => 'Ringkas kondisi bimbingan saya'])->assertOk();
+        $this->assertSame(1, DpaNotification::where('dpa_id', $this->dpa->id)->count());
+        $this->assertSame(2, ChatMessage::where('dpa_id', $this->dpa->id)->count());
+
+        $this->actingAs($this->account(User::ROLE_ADMIN, 'admin-uji', 'Admin Uji'))
+            ->put(route('admin.akun.update', $this->student), ['name' => $this->student->name, 'dpa_id' => $baru->id])
+            ->assertRedirect(route('admin.akun'));
 
         $this->actingAs($this->dpa)->get(route('dpa.bimbingan.show', $this->student))->assertForbidden();
+        $this->assertSame(0, DpaNotification::where('dpa_id', $this->dpa->id)->count());
+        $this->assertSame(0, ChatMessage::where('dpa_id', $this->dpa->id)->count());
         $this->actingAs($baru)->get(route('dpa.bimbingan.show', $this->student))->assertOk();
     }
 
