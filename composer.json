@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "kelompok12/peringatan-dini-akademik",
+    "name": "kelompok11/peringatan-dini-akademik",
     "type": "project",
     "description": "Cegah Sebelum Terlambat: sistem peringatan dini akademik berbasis AI untuk mahasiswa FTII UHAMKA.",
     "keywords": [
