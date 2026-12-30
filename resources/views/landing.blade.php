@@ -462,7 +462,7 @@
                                 <p class="mono text-sm font-bold" id="out-a" style="margin-top:2px;color:var(--ok);">83</p>
                             </div>
                         </div>
-                        <p class="text-xs text-ink-3" id="out-note">Bobot resmi KHS UHAMKA: Keaktifan 10% + Tugas 20% + UTS 30% + UAS 40%.</p>
+                        <p class="text-xs text-ink-3" id="out-note">Contoh bobot penilaian: Keaktifan 10% + Tugas 20% + UTS 30% + UAS 40%.</p>
                     </div>
                 </div>
             </div>
@@ -484,7 +484,7 @@
                     <div class="lp-rule-card">
                         <div class="lp-rule-top"><span class="mono font-bold text-accent">01.</span><span class="mono text-ink-3">Bobot 75%</span></div>
                         <h3 class="text-base font-semibold text-ink">Nilai &amp; Absensi Semester Berjalan</h3>
-                        <p class="text-xs text-ink-2" style="margin-top:0.5rem;line-height:1.6;">Memakai komposisi resmi FTII: UAS 40%, UTS 30%, Tugas 20%, dan Keaktifan 10%. Hadir &lt; 75% pada kelas reguler langsung menaikkan skor minimal ke 3,0 (Sedang).</p>
+                        <p class="text-xs text-ink-2" style="margin-top:0.5rem;line-height:1.6;">Memakai contoh komposisi: UAS 40%, UTS 30%, Tugas 20%, dan Keaktifan 10%. Hadir &lt; 75% pada kelas reguler langsung menaikkan skor minimal ke 3,0 (Sedang).</p>
                     </div>
                     <div class="lp-rule-card">
                         <div class="lp-rule-top"><span class="mono font-bold text-accent">02.</span><span class="mono text-ink-3">Bobot 25%</span></div>
