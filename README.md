@@ -13,7 +13,7 @@ Stack: **Laravel 13**, **PHP 8.4+**, **Tailwind CSS 4 (Vite)**, **MySQL / Postgr
   - **Admin Sekretariat**: dasbor ringkasan fakultas (filter Prodi, Angkatan, DPA, Risiko + ekspor CSV), kelola akun & peran, antrean **Tiket Pengajuan Akun (E-Ticket)** dengan tautan atur sandi 24 jam, **Verifikasi SKPI**, unggah data historis anonim, pelatihan/aktivasi model ML, serta audit **Catatan akses**.
   - **Validator AI**: audit kesesuaian penjelasan AI Gemini terhadap perhitungan matematis + panduan koreksi dan ekspor laporan akurasi CSV.
   - **Panduan singkat**: 3–4 langkah per peran di halaman pertama, bisa ditutup dan dibuka lagi dari bagian bawah halaman.
-- **Bobot Resmi FTII UHAMKA**:
+- **Bobot Penilaian yang Dipakai**:
   - **Komponen Mata Kuliah (KHS)**: UAS **40%** · UTS **30%** · Tugas **20%** · Keaktifan/Kehadiran **10%** (ambang huruf: A ≥ 80, B ≥ 68, C ≥ 56, D ≥ 45; hadir < 75% pada kelas reguler memicu peringatan minimal 3,0).
   - **Skor Risiko Mahasiswa (0–10)**: **75%** Nilai & Absensi Semester Berjalan + **25%** Riwayat Semester Lalu (50:50 di awal semester), ditambah indikator aditif TA Sem 7+ (`+0–1,0`) serta Progres 20 SKS Pengayaan & 4 Syarat SKPI Sem 5+ (`+0–2,0`).
 - **Notifikasi Luar Website**:

@@ -197,7 +197,7 @@
     <section class="lg:col-span-5 enr-sticky-col" aria-labelledby="form-pengayaan">
         <div class="bg-surface" style="padding:1.55rem 1.65rem;">
             <h2 id="form-pengayaan" class="text-base font-semibold text-ink">Catat / Perbarui Kegiatan</h2>
-            <p class="mt-1 text-xs text-ink-3">Pilih dari 22 MK Pengayaan resmi FTII UHAMKA. SKS dan Dosen Pengampu terisi otomatis.</p>
+            <p class="mt-1 text-xs text-ink-3">Pilih dari 22 MK Pengayaan. SKS dan Dosen Pengampu terisi otomatis.</p>
 
             <form method="POST" action="{{ route('mhs.pengayaan.store') }}" class="mt-4 space-y-4">
                 @csrf
